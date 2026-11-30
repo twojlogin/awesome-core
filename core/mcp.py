@@ -37,38 +37,52 @@ TOOLS = [
     {
         "name": "search_tools",
         "description": (
-            "Szukaj narzędzi w lokalnej bazie awesome list (offline). "
-            "Wspiera filtry języka, platformy, domeny i minimalnej zgody "
-            "kuratorów. Zwrócone wyniki mają prawdziwe gwiazdki z GitHuba, "
-            "liczbę niezależnych list i score."
+            "Search the local offline awesome-list catalog for tools. "
+            "Returns matching tools with GitHub stars, independent curator list count, score, "
+            "language, platform, and liveness. Use filters to narrow by language, platform, "
+            "domain, minimum consensus, minimum stars, or liveness. This tool does not recommend; "
+            "it returns results matching explicit criteria."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Zapytanie, np. 'port scanner'"},
-                "lang": {"type": "string", "description": "Język narzędzia, np. Python, Go"},
+                "query": {
+                    "type": "string",
+                    "description": "Search query, e.g. 'port scanner', 'password manager', 'pdf'.",
+                },
+                "lang": {
+                    "type": "string",
+                    "description": "Programming language filter, e.g. 'Python', 'Go', 'Rust'.",
+                },
                 "platform": {
                     "type": "string",
-                    "description": "Platforma, np. windows, WSL, Linux, Docker, CLI",
+                    "description": "Platform filter, e.g. 'windows', 'linux', 'macos', 'WSL', 'Docker', 'CLI'.",
                 },
                 "domain": {
                     "type": "string",
-                    "description": "Domena, np. osint, security, network, devops, ml",
+                    "description": "Domain/category filter, e.g. 'osint', 'security', 'network', 'devops', 'ml'.",
                 },
                 "min_consensus": {
                     "type": "integer",
-                    "description": "Minimalna liczba niezależnych list (2 = sensowne minimum)",
+                    "description": "Minimum number of independent awesome lists mentioning the tool. Use 2 for stronger consensus.",
                 },
-                "min_stars": {"type": "integer", "description": "Minimalne gwiazdki repozytorium"},
+                "min_stars": {
+                    "type": "integer",
+                    "description": "Minimum GitHub star count for the tool repository.",
+                },
                 "alive_only": {
                     "type": "boolean",
-                    "description": "Tylko linki potwierdzone jako żywe (martwe oznaczamy 'LINK MARTWY')",
+                    "description": "If true, return only tools whose links were confirmed alive.",
                 },
                 "sort": {
                     "type": "string",
                     "enum": ["score", "stars", "consensus", "underrated", "gem", "name"],
+                    "description": "Sort order: score (default), stars, consensus, underrated, gem, or name.",
                 },
-                "limit": {"type": "integer", "description": "Ile wyników (max 50)"},
+                "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of results to return (1-50, default 15).",
+                },
             },
             "required": ["query"],
         },
@@ -76,50 +90,76 @@ TOOLS = [
     {
         "name": "find_undiscovered_tools",
         "description": (
-            "Filtr po kryteriach, NIE rekomendacja. Zwraca narzędzia z "
-            "wysokim score, ale małą liczbą gwiazdek (mniej rozgłośnione) "
-            "albo z wysokim score, ale małą liczbą list. To zapytanie "
-            "'co spełnia te warunki', a nie 'co powinieneś wybrać'."
+            "Filter the catalog for less-known tools matching explicit criteria. "
+            "Returns two views: high score with few GitHub stars, and high score with few independent lists. "
+            "This is a filter, not a recommendation. Use it when the user asks for under-the-radar or low-star options."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "lang": {"type": "string"},
-                "platform": {"type": "string"},
-                "limit": {"type": "integer"},
+                "lang": {
+                    "type": "string",
+                    "description": "Optional programming language filter, e.g. 'Python'.",
+                },
+                "platform": {
+                    "type": "string",
+                    "description": "Optional platform filter, e.g. 'linux', 'windows', 'CLI'.",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of results per view (1-50, default 10).",
+                },
             },
         },
     },
     {
         "name": "explain_tool",
         "description": (
-            "Wyjaśnij ranking narzędzia: z jakich list pochodzi, ile wynosi "
-            "zgoda kuratorów, co ważyło w score. Użyj, gdy agent musi uzasadnić "
-            "rekomendację."
+            "Explain why a tool ranks the way it does in the local catalog. "
+            "Returns score breakdown, curator consensus, list mentions, stars, and metadata. "
+            "Use after search_tools when the user wants evidence for a specific tool."
         ),
         "inputSchema": {
             "type": "object",
-            "properties": {"tool": {"type": "string", "description": "Nazwa albo URL narzędzia"}},
+            "properties": {
+                "tool": {
+                    "type": "string",
+                    "description": "Tool name or URL to explain, e.g. 'nmap' or 'https://github.com/nmap/nmap'.",
+                }
+            },
             "required": ["tool"],
         },
     },
     {
         "name": "lists_with_tool",
-        "description": "Wszystkie awesome list, w których występuje narzędzie (z zaznaczeniem kopii).",
+        "description": (
+            "List awesome lists that mention a specific tool. "
+            "Returns source list names and indicates copy/fork relationships when detected. "
+            "Use to verify curator consensus or inspect where a tool appears."
+        ),
         "inputSchema": {
             "type": "object",
-            "properties": {"tool": {"type": "string"}},
+            "properties": {
+                "tool": {
+                    "type": "string",
+                    "description": "Tool name or URL to look up, e.g. 'ripgrep'.",
+                }
+            },
             "required": ["tool"],
         },
     },
     {
         "name": "catalog_facets",
         "description": (
-            "Zawartość katalogu: liczba narzędzi i list, dostępne języki, "
-            "platformy, domeny oraz listy z najwyższą oceną jakości. Użyj na początku, żeby "
-            "wiedzieć, czego w ogóle da się szukać."
+            "Get an overview of the local catalog contents. "
+            "Returns total tool/list counts, available languages, platforms, domains, and top-quality lists. "
+            "Use this first when you need to discover valid filter values before searching."
         ),
-        "inputSchema": {"type": "object", "properties": {}},
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
     },
 ]
 
