@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#licencja)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.twojlogin%2Fawesome--core-6f42c1)](https://registry.modelcontextprotocol.io/v0/servers?search=awesome-core)
 [![awesome-core MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/twojlogin/awesome-core/badges/score.svg)](https://glama.ai/mcp/servers/twojlogin/awesome-core)
+[![Listed on L’Atlas](https://latlas.dev/badge/fiche/io.github.twojlogin/awesome-core.svg?lang=en)](https://latlas.dev/en/mcp/io.github.twojlogin/awesome-core)
 
 <!-- mcp-name: io.github.twojlogin/awesome-core -->
 
