@@ -1,1 +1,1 @@
-from core.database import AwesomeDB  # noqa: F401
+from core.database import AwesomeDB

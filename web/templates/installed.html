@@ -8,6 +8,7 @@
     <div class="row"><span class="name">{{ name }}</span><span class="badge">{{ info.method }}</span><span class="dim small">{{ info.installed_at }}</span></div>
     <div class="meta">{{ info.path }}</div>
     <form action="/tool/action" method="post" style="margin-top:0.4rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="tool_name" value="{{ name }}">
         <button name="action" value="uninstall" type="submit" class="ghost">Usuń</button>
     </form>

@@ -26,7 +26,8 @@ procesów. Każdy krok uruchamiasz klikając i czekasz na wynik. W terminalu to 
 {% if not status.ready %}
 <div class="panel">
     <p class="bad">Baza nie istnieje.</p>
-    <form method="post"><input type="hidden" name="step" value="build">
+    <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="step" value="build">
         <button type="submit">Zbuduj bazę teraz</button></form>
 </div>
 {% else %}
@@ -35,6 +36,7 @@ procesów. Każdy krok uruchamiasz klikając i czekasz na wynik. W terminalu to 
 <div>
     <h2 style="margin-top:0;">1. Pobierz listy</h2>
     <form method="post" class="panel row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="download">
         <input type="text" name="topic" value="awesome-list" style="flex:1;">
         <button type="submit">Pobierz brakujące README</button>
@@ -44,12 +46,14 @@ procesów. Każdy krok uruchamiasz klikając i czekasz na wynik. W terminalu to 
 
     <h2>2. Metadane list</h2>
     <form method="post" class="panel">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="backfill">
         <button type="submit">Uzupełnij gwiazdki/języki list ({{ status.lists_without_meta }} brakuje)</button>
     </form>
 
     <h2>3. Metadane narzędzi</h2>
     <form method="post" class="panel row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="enrich">
         <input type="text" name="limit" value="20000" size="7" title="ile repozytoriów narzędzi sprawdzić (kolejność wg trafienia)">
         <button type="submit">Sprawdź repozytoria narzędzi</button>
@@ -59,6 +63,7 @@ procesów. Każdy krok uruchamiasz klikając i czekasz na wynik. W terminalu to 
 
     <h2>4. Przebuduj bazę</h2>
     <form method="post" class="panel">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="build">
         <button type="submit">Przebuduj SQLite z README ({{ status.readmes }} plików, ~2 min)</button>
     </form>

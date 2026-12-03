@@ -8,7 +8,6 @@ import math
 import re
 from datetime import datetime, timezone
 
-
 WEIGHTS_TOOL = {
     "consensus": 0.28,
     "own_stars": 0.22,

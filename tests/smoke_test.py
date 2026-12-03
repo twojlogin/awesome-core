@@ -12,17 +12,31 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from core import aliases, api, builder, clones, doctor, fetcher, langmap, leaks, md, mcp, parser, poisoning, scoring, store, untrusted  # noqa: E402
-from core.builder import build  # noqa: E402
-from core.database import AwesomeDB  # noqa: E402
-from core import status as status_mod  # noqa: E402
-from core.shortlist import Shortlist  # noqa: E402
-from core.tools_db import ToolsDB  # noqa: E402
-
+from core import (
+    aliases,
+    api,
+    builder,
+    clones,
+    doctor,
+    fetcher,
+    langmap,
+    leaks,
+    mcp,
+    md,
+    parser,
+    poisoning,
+    scoring,
+    store,
+    untrusted,
+)
+from core import status as status_mod
+from core.builder import build
+from core.database import AwesomeDB
+from core.shortlist import Shortlist
+from core.tools_db import ToolsDB
 
 README_A = """# Awesome Test A
 
@@ -528,8 +542,8 @@ class TestCliIsForgiving(unittest.TestCase):
     def test_web_without_flask_explains_instead_of_crashing(self):
         """Brak flask to nie traceback, tylko instrukcja — inaczej wniosek
         "program się nie uruchamia" i koniec wiary w program."""
-        import io
         import contextlib
+        import io
 
         from cli import awesome_cli
 
@@ -1738,6 +1752,26 @@ class TestDatabase(unittest.TestCase):
         detail = self.tools.explain(nmap)
         self.assertTrue(detail["rows"])
         self.assertEqual(len(detail["mentions"]), 2)
+
+
+class TestWebSecurity(unittest.TestCase):
+    def test_safe_local_redirect_blocks_external_and_encoded_variants(self):
+        try:
+            from web.app import _safe_local_redirect
+        except Exception as exc:
+            self.skipTest(f"web.app unavailable: {exc}")
+
+        fallback = "/tool/fallback"
+        self.assertEqual(_safe_local_redirect("/search?q=hi", fallback), "/search?q=hi")
+        self.assertEqual(_safe_local_redirect("/tool/a/b", fallback), "/tool/a/b")
+        self.assertEqual(_safe_local_redirect("//evil.com/x", fallback), fallback)
+        self.assertEqual(_safe_local_redirect("/\\evil.com/x", fallback), fallback)
+        self.assertEqual(_safe_local_redirect("https://evil.com", fallback), fallback)
+        self.assertEqual(_safe_local_redirect("http://evil.com", fallback), fallback)
+        self.assertEqual(_safe_local_redirect("/%2f%2fevil.com", fallback), fallback)
+        self.assertEqual(_safe_local_redirect("/%2F%2Fevil.com", fallback), fallback)
+        self.assertEqual(_safe_local_redirect("javascript:alert(1)", fallback), fallback)
+        self.assertEqual(_safe_local_redirect("", fallback), fallback)
 
 
 if __name__ == "__main__":

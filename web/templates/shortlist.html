@@ -35,6 +35,7 @@
         {% if tool.tool_stars %}<span class="score">⭐ {{ "{:,}".format(tool.tool_stars) }}</span>{% endif %}
         {% if tool.lists_count > 1 %}<span class="badge good">{{ tool.lists_count }}×</span>{% endif %}
         <form action="/shortlist/remove" method="post" style="margin-left:auto;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="url_norm" value="{{ entry.url_norm }}">
             <button class="ghost" type="submit">{% if lang == 'pl' %}Usuń{% else %}Remove{% endif %}</button>
         </form>

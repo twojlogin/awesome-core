@@ -4,7 +4,6 @@
 import re
 from functools import lru_cache
 
-
 HOST_LANG = {
     "pypi.org": "Python",
     "pypi.python.org": "Python",

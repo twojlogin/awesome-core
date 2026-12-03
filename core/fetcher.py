@@ -24,6 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from core import api, store
+
 DATA_DIR = BASE_DIR / "offline-db" / "data"
 README_DIR = DATA_DIR / "readmes"
 INDEX_FILE = DATA_DIR / "index.json"

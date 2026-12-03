@@ -10,7 +10,6 @@ import html
 import re
 from urllib.parse import urljoin, urlparse
 
-
 MAX_INPUT = 400_000
 
 

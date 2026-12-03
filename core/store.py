@@ -8,7 +8,6 @@ import sqlite3
 import time
 from pathlib import Path
 
-
 BASE_DIR = Path(__file__).parent.parent
 
 

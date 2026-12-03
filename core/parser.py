@@ -5,7 +5,6 @@ import re
 
 from core import langmap
 
-
 FENCE_RE = re.compile(r"^\s*(```+|~~~+)")
 
 

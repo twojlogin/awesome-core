@@ -9,8 +9,8 @@ from collections import defaultdict
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from core import clones as clones_mod, langmap, parser, scoring, store
-
+from core import clones as clones_mod
+from core import langmap, parser, scoring, store
 
 BASE_DIR = Path(__file__).parent.parent
 

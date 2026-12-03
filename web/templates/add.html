@@ -11,6 +11,7 @@
 <div class="panel">
     <h2 style="margin-top:0;">Pobierz cały topic</h2>
     <form action="/add/topic" method="post" class="row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="text" name="topic" placeholder="awesome-list, osint, security-tools..." style="flex:1;">
         <button type="submit">Pobierz teraz</button>
     </form>

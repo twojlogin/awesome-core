@@ -7,9 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from core import store  # noqa: E402
-from core.tools_db import ToolsDB  # noqa: E402
-
+from core import store
+from core.tools_db import ToolsDB
 
 SORTS = [
     ("score", "score"),

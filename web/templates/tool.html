@@ -20,11 +20,13 @@
         <a href="/mentions/{{ tool.url_norm }}" class="tag">{% if lang == 'pl' %}w {{ mentions|length }} list(ach){% else %}in {{ mentions|length }} list(s){% endif %}</a>
         {% if install %}<code style="background:var(--panel2);padding:0.25rem 0.5rem;">{{ install.cmd }}</code>{% endif %}
         <form action="/tool/action" method="post" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="tool_name" value="{{ tool.name }}">
             <button name="action" value="install" type="submit"
                     onclick="return confirm('{% if lang == 'pl' %}Zainstalować {{ tool.name }}?{% else %}Install {{ tool.name }}?{% endif %}');">▶ {% if lang == 'pl' %}Zainstaluj{% else %}Install{% endif %}</button>
         </form>
         <form action="/shortlist/add" method="post" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="tool" value="{{ tool.url_norm }}">
             <input type="text" name="note" placeholder="{% if lang == 'pl' %}notatka (opcjonalnie){% else %}note (optional){% endif %}" size="18">
             <button type="submit" title="{% if lang == 'pl' %}Włóż do własnej listy i wygeneruj Markdown{% else %}Add to your list and generate Markdown{% endif %}">

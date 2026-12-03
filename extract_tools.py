@@ -13,9 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from core import store  # noqa: E402
-from core.builder import build  # noqa: E402
-
+from core import store
+from core.builder import build
 
 EXPORTABLE = {"json": "data/tools.json", "csv": "data/tools.csv"}
 

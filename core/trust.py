@@ -3,10 +3,10 @@
 These are review hints, not a malware scanner or a safety guarantee.
 """
 
-from datetime import datetime, timezone
 import json
 import os
 import subprocess
+from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 

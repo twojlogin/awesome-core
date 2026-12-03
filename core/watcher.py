@@ -1,11 +1,10 @@
 """Local repository watch list with opt-in GitHub refreshes."""
 
-from datetime import datetime, timezone
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .trust import fetch_github_audit
-
 
 DEFAULT_FILE = Path(__file__).parent.parent / "data" / "watched_repos.json"
 

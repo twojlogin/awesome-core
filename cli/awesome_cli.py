@@ -177,23 +177,22 @@ def help_text(args=None):
     return HELP_PL if cli_lang(args) == "pl" else HELP_EN
 
 
+import difflib
 import json
 import os
-import subprocess
-import difflib
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from core.curator import ToolCurator  # noqa: E402
-from core.database import AwesomeDB  # noqa: E402
-from core.tools_db import ToolsDB  # noqa: E402
-from core.trust import assess_repo, audit_repo, github_token  # noqa: E402
-from core.watcher import RepoWatcher  # noqa: E402
-
+from core.curator import ToolCurator
+from core.database import AwesomeDB
+from core.tools_db import ToolsDB
+from core.trust import assess_repo, audit_repo, github_token
+from core.watcher import RepoWatcher
 
 BASE_DIR = Path(__file__).parent.parent
 
@@ -546,7 +545,7 @@ def cmd_web(port=None):
     if bootstrap.relaunch_with_flask():
         return
     try:
-        import flask  # noqa: F401
+        import flask
     except ImportError:
         print(FLASK_HINT)
         return
@@ -876,7 +875,6 @@ def cmd_doctor():
 def cmd_start(args):
     """Pierwsze uruchomienie: wszystko po kolei, po ludzku."""
     from core import status as status_mod
-
     from core import store
 
     data_dir = BASE_DIR / "data"

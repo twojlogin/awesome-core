@@ -16,8 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from core import store  # noqa: E402
-
+from core import store
 
 BASE_DIR = Path(__file__).parent.parent
 

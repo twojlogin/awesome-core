@@ -13,7 +13,6 @@ from pathlib import Path
 
 from core import aliases, clones, langmap, scoring, store
 
-
 BASE_DIR = Path(__file__).parent.parent
 
 
@@ -30,6 +29,8 @@ SORTS = {
     "name": "t.name_norm ASC",
     "updated": "t.source_repo ASC, t.name_norm ASC",
 }
+
+ALLOWED_FACET_COLUMNS = frozenset({"lang"})
 
 
 TOOL_COLUMNS = (
@@ -209,6 +210,8 @@ class ToolsDB:
         return out[:limit]
 
     def _facet(self, column, min_count, limit):
+        if column not in ALLOWED_FACET_COLUMNS:
+            raise ValueError(f"unsupported facet column: {column!r}")
         return [
             (row[column], row["c"])
             for row in self.conn.execute(

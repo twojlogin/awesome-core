@@ -9,7 +9,6 @@ from pathlib import Path
 from core import store
 from core.enrich import missing_repos
 
-
 BASE_DIR = Path(__file__).parent.parent
 
 

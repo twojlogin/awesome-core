@@ -14,8 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from core import enrich, langmap, store  # noqa: E402
-
+from core import enrich, langmap, store
 
 BASE_DIR = Path(__file__).parent.parent
 

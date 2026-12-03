@@ -80,7 +80,7 @@ def run(base_dir=None, network=True):
         "" if count else "./awesome download"))
 
     try:
-        import flask  # noqa: F401
+        import flask
 
         flask_ok, flask_detail = True, "Flask dostępny"
     except ImportError:

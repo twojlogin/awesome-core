@@ -1,32 +1,65 @@
 #!/usr/bin/env python3
 """web/app.py — Awesome Core: Flask UI (CLI / TUI / Web na jednym silniku)."""
 
+import hmac
 import os
 import re
+import secrets
 import socket
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from flask import (
-    Flask, abort, flash, redirect, render_template, request, url_for,
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
 )
-
 
 BASE_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from core import md, status as status_mod, store  # noqa: E402
-from core.curator import ToolCurator  # noqa: E402
-from core.database import AwesomeDB  # noqa: E402
-from core.shortlist import Shortlist  # noqa: E402
-from core.tools_db import ToolsDB  # noqa: E402
-from core.trust import assess_repo  # noqa: E402
-from web.i18n import normalize_lang, translate  # noqa: E402
+from core import md, store
+from core import status as status_mod
+from core.curator import ToolCurator
+from core.database import AwesomeDB
+from core.shortlist import Shortlist
+from core.tools_db import ToolsDB
+from core.trust import assess_repo
+from web.i18n import normalize_lang, translate
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("AWESOME_SECRET_KEY") or os.urandom(32)
+
+_CSRF_SESSION_KEY = "_csrf_token"
+_CSRF_FORM_FIELD = "csrf_token"
+
+
+def _get_csrf_token():
+    token = session.get(_CSRF_SESSION_KEY)
+    if not isinstance(token, str) or not token:
+        token = secrets.token_urlsafe(32)
+        session[_CSRF_SESSION_KEY] = token
+    return token
+
+
+@app.before_request
+def _csrf_protect():
+    if request.method != "POST":
+        return None
+    sent = request.form.get(_CSRF_FORM_FIELD, "")
+    expected = session.get(_CSRF_SESSION_KEY, "")
+    if not isinstance(sent, str) or not isinstance(expected, str):
+        abort(400)
+    if not sent or not expected or not hmac.compare_digest(sent, expected):
+        abort(400)
+    return None
 
 
 README_DIR = BASE_DIR / "offline-db" / "data" / "readmes"
@@ -138,6 +171,7 @@ def inject_i18n():
         "lang": lang,
         "t": (lambda key, **kwargs: translate(lang, key, **kwargs)),
         "lang_switch_url": _lang_switch_url,
+        "csrf_token": _get_csrf_token(),
     }
 
 
@@ -400,6 +434,28 @@ def _first_arg(args, name, default=""):
     return value.strip() if value else default
 
 
+def _safe_local_redirect(target, fallback="/"):
+    raw = target or ""
+    if not isinstance(raw, str):
+        return fallback
+    if "\\" in raw or "%5c" in raw.lower() or "%5C" in raw:
+        return fallback
+    if not raw.startswith("/") or raw.startswith("//"):
+        return fallback
+    parsed = urlparse(raw)
+    if parsed.scheme or parsed.netloc:
+        return fallback
+    decoded = unquote(raw)
+    if "\\" in decoded or "%5c" in decoded.lower() or "%5C" in decoded:
+        return fallback
+    if decoded.startswith("//"):
+        return fallback
+    decoded_parsed = urlparse(decoded)
+    if decoded_parsed.scheme or decoded_parsed.netloc:
+        return fallback
+    return raw
+
+
 @app.route("/shortlist/add", methods=["POST"])
 def shortlist_add():
     tools, _, _ = dbs()
@@ -411,13 +467,8 @@ def shortlist_add():
         return redirect(url_for("index"))
     _status, message = get_shortlist().add(tool, note)
     flash(f"{message}: {tool['name']}", "success")
-    back = (request.form.get("back") or "").replace("\\", "")
-    parsed_back = urlparse(back)
-    if back.startswith("/") and not parsed_back.scheme and not parsed_back.netloc:
-        target = back
-    else:
-        target = f"/tool/{tool['url_norm']}"
-    return redirect(target)
+    fallback = f"/tool/{tool['url_norm']}"
+    return redirect(_safe_local_redirect(request.form.get("back", ""), fallback))
 
 
 @app.route("/shortlist/remove", methods=["POST"])
@@ -521,7 +572,7 @@ def tool_action():
 def add_repo():
     if request.method == "GET":
         return render_template("add.html")
-    url_value = request.args.get("url", "").strip().rstrip("/")
+    url_value = (request.form.get("url") or request.args.get("url") or "").strip().rstrip("/")
     if not url_value:
         flash("Podaj URL repozytorium", "error")
         return redirect(url_for("add_repo"))
@@ -541,7 +592,7 @@ def add_repo():
     if not ok:
         flash(f"Błąd: {message}", "error")
         return redirect(url_for("add_repo"))
-    flash(f"Dodano {owner}/{name} ({message}). Przebuduj bazę: python3 extract_tools.py", "success")
+    flash(f"Dodano {owner}/{name} ({message}). Przebuduj bazę: ./awesome build", "success")
     return redirect(url_for("repo_detail", name=f"{owner}/{name}"))
 
 

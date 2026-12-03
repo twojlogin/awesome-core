@@ -13,7 +13,6 @@ import re
 import subprocess
 from pathlib import Path
 
-
 # (wzorzec, etykieta) — świadomie tylko formaty o wysokiej pewności,
 # żeby ograniczyć fałszywe alarmy. Brak trafień nie gwarantuje braku wycieków.
 _PATTERNS = [
