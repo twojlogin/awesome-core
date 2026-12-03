@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from flask import (
-    Flask, abort, flash, make_response, redirect, render_template, request, url_for,
+    Flask, abort, flash, redirect, render_template, request, url_for,
 )
 
 

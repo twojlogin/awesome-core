@@ -996,7 +996,7 @@ def cmd_refresh(args):
     wanted = set(steps) & {"download", "backfill", "enrich", "build"}
     local_only = any(flag in args for flag in ("--local", "--offline", "--skip-download"))
 
-    def enabled(name, heavy=False):
+    def enabled(name):
         if f"--skip-{name}" in args:
             return False
         if name in wanted:
@@ -1011,10 +1011,10 @@ def cmd_refresh(args):
         return True
 
     plan = {
-        "download": enabled("download", heavy=False),
-        "backfill": enabled("backfill", heavy=False),
-        "enrich": enabled("enrich", heavy=True),
-        "build": enabled("build", heavy=False),
+        "download": enabled("download"),
+        "backfill": enabled("backfill"),
+        "enrich": enabled("enrich"),
+        "build": enabled("build"),
     }
 
     # README już są lokalnie? Nie pobieraj ponownie, chyba że user wyraźnie chce.

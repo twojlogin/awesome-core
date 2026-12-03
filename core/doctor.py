@@ -79,7 +79,6 @@ def run(base_dir=None, network=True):
         "tymczasowo bez nich",
         "" if count else "./awesome download"))
 
-    venv = base / "venv"
     try:
         import flask  # noqa: F401
 

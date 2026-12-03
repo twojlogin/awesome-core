@@ -482,7 +482,7 @@ def get_meta(conn, key, default=""):
     return row["value"] if row else default
 
 
-def tool_meta_map(conn, identities=None):
+def tool_meta_map(conn):
     """full_name (lowercase) -> metadane repozytorium narzędzia."""
     sql = "SELECT * FROM tool_repo_meta"
     params = ()

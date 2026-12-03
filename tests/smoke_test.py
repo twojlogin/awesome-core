@@ -679,7 +679,7 @@ class TestAutomation(unittest.TestCase):
         self.addCleanup(lambda: [setattr(fetcher, name, value) for name, value
                                  in zip(("DATA_DIR", "README_DIR", "INDEX_FILE"),
                                         saved_paths)])
-        fetcher.fetch_readme = lambda full, tok: f"# {full}\n\n- [t](https://github.com/a/b)"
+        fetcher.fetch_readme = lambda full, _tok: f"# {full}\n\n- [t](https://github.com/a/b)"
 
         status, new, skipped, missing = fetcher.download(
             wide=False, verbose=False)

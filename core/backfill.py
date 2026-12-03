@@ -12,7 +12,6 @@ import signal
 import subprocess
 import sys
 import time
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -214,7 +213,8 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
 
     stop_requested = {"v": False}
 
-    def _on_sigint(signum, frame):
+    def _on_sigint(_signum, _frame):
+        # Sygnatura wymagana przez signal.signal; intentionally unused.
         stop_requested["v"] = True
         if verbose:
             print("\n[!] Przerwanie: kończę bieżącą paczkę i zapisuję postęp...", flush=True)
@@ -242,7 +242,6 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
                 # błąd API/rate limit: nie oznaczaj wszystkich jako martwe, po prostu przerwij
                 print("Błąd API/rate limit — zatrzymuję, postęp zapisany.")
                 break
-            chunk_keys = {f"{o}/{n}".lower() for o, n in chunk}
             found_keys = set()
             for key, data in records.items():
                 full_name = data.get("nameWithOwner") or key

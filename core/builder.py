@@ -4,7 +4,6 @@
 import json
 import os
 import sqlite3
-import tempfile
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -108,7 +107,6 @@ def _carry_over(conn, source_schema=None):
 
 
 def _table_columns(conn, table, schema=None):
-    name = f"{schema}.{table}" if schema else table
     try:
         return [r[1] for r in conn.execute(f"PRAGMA {schema}.table_info({table})" if schema else f"PRAGMA table_info({table})")]
     except Exception:

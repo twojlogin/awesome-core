@@ -329,7 +329,8 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
 
     stop_requested = {"v": False}
 
-    def _on_sigint(signum, frame):
+    def _on_sigint(_signum, _frame):
+        # Sygnatura wymagana przez signal.signal; intentionally unused.
         stop_requested["v"] = True
         if verbose:
             print("\n[!] Przerwanie: kończę bieżącą paczkę i zapisuję postęp...", flush=True)
