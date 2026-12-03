@@ -75,11 +75,15 @@ def sanitize(text, limit=MAX_LEN):
         return "", []
     clean = " ".join(str(text).split())
     findings = []
-    clean, hits = _INVISIBLE.subn("[odfiltrowano: ukryty znak]", clean)
+    clean, hits = _INVISIBLE.subn(
+        "[removed: untrusted instruction-like content (ukryty znak)]", clean
+    )
     if hits:
         findings.append(f"ukryty znak ×{hits}")
     for pattern, label in _COMPILED:
-        clean, hits = pattern.subn(f"[odfiltrowano: {label}]", clean)
+        clean, hits = pattern.subn(
+            f"[removed: untrusted instruction-like content ({label})]", clean
+        )
         if hits:
             findings.append(f"{label} ×{hits}")
     if limit and len(clean) > limit:

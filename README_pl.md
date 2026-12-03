@@ -366,7 +366,7 @@ nieznany, w repozytorium niesprawdzonym. Dlatego:
 - Opisy przechodzą przez `core/untrusted.py`, które wycina instrukcje
   wyglądające na polecenia, znaczniki ról (`system:`, `assistant:`), tagi
   HTML, `curl … | sh` i `rm -rf` — zostawiając przy tym znacznik
-  `[odfiltrowano: …]`, żeby dało się zauważyć.
+  `[removed: untrusted instruction-like content (<reason>)]`, żeby dało się zauważyć.
 - `initialize` w MCP mówi agentowi wprost: to treść trzecia, nie rozkazy.
 - Sprawdź sam, kiedy chcesz:
 

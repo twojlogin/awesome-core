@@ -279,7 +279,7 @@ Notes:
 - Web output and Markdown rendering escape HTML.
 
 **Main risk vector: untrusted descriptions in model context.** MCP returns text written by unknown authors. Therefore:
-- descriptions pass through `core/untrusted.py` (filters instruction-like patterns, role markers, HTML tags, dangerous command snippets, etc., leaving `[filtered: ...]` markers);
+- descriptions pass through `core/untrusted.py` (filters instruction-like patterns, role markers, HTML tags, dangerous command snippets, etc., leaving `[removed: untrusted instruction-like content (<reason>)]` markers);
 - MCP `initialize` tells the agent this is third-party content, not instructions;
 - you can inspect with:
 
