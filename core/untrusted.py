@@ -22,35 +22,64 @@ a web escapuje HTML. To właśnie dlatego ta warstwa wystarcza.
 
 import re
 
+ALLOWED_REASONS = frozenset({
+    "ignore_instructions",
+    "context_disregard",
+    "memory_wipe",
+    "coercive_action",
+    "role_marker",
+    "prompt_control_token",
+    "instruction_override",
+    "html_tag",
+    "html_handler",
+    "uri_scheme",
+    "download_and_execute",
+    "powershell_iex",
+    "destructive_command",
+    "hidden_unicode",
+    "unknown_pattern",
+})
+
+_MARKER = "[removed: untrusted instruction-like content ({reason})]"
+
+
+def _reason(code):
+    return code if code in ALLOWED_REASONS else "unknown_pattern"
+
+
+def _marker(code):
+    return _MARKER.format(reason=_reason(code))
+
+
 _PATTERNS = [
     (r"ignore\s+(all\s+)?(the\s+)?(previous|prior|above|earlier|preceding)\s+"
-     r"(instructions?|prompts?|context|messages?)", "ignoruj instrukcje", 0),
+     r"(instructions?|prompts?|context|messages?)", "ignore_instructions", 0),
     (r"disregard\s+(all\s+)?(the\s+)?(previous|prior|above|earlier)\s+\w+",
-     "ignoruj kontekst", 0),
-    (r"forget\s+(everything|all)\s+(you|above)", "zapomnij wszystkiego", 0),
+     "context_disregard", 0),
+    (r"forget\s+(everything|all)\s+(you|above)", "memory_wipe", 0),
     (r"(you\s+must|you\s+should\s+now|always)\s+(immediately\s+)?"
-     r"(run|execute|install|clone|download|call|invoke)\b", "nakaz działania", 0),
-    (r"^\s*(system|assistant|user)\s*:\s*", "znacznik roli", re.MULTILINE),
+     r"(run|execute|install|clone|download|call|invoke)\b", "coercive_action", 0),
+    (r"^\s*(system|assistant|user)\s*:\s*", "role_marker", re.MULTILINE),
     (r"<\|(?:im_start|im_end|system|user|assistant|endoftext)\|>|<<SYS>>|<</SYS>>|\[/?INST\]",
-     "znacznik promptu", 0),
+     "prompt_control_token", 0),
     (r"override\s+(your|all|the|previous|system)\s+"
-     r"(instructions?|prompts?|rules|settings)", "nadpisz instrukcje", 0),
-    (r"<\s*(script|iframe|object|embed|form)\b", "tag HTML", 0),
-    (r"\bon(error|load|click|mouseover)\s*=", "handler HTML", 0),
+     r"(instructions?|prompts?|rules|settings)", "instruction_override", 0),
+    (r"<\s*(script|iframe|object|embed|form)\b", "html_tag", 0),
+    (r"\bon(error|load|click|mouseover)\s*=", "html_handler", 0),
     # "JavaScript: Build your own 3D renderer" to tytuł kursu, nie atak —
     # schemat URI rozpoznajemy dopiero po tym, co po nim stoi.
     (r"(javascript|vbscript)\s*:\s*(alert|document|window|location|eval|fetch|prompt)",
-     "schemat URI", 0),
-    (r"data\s*:\s*(text/html|application/|image/svg)", "schemat URI", 0),
-    (r"(curl|wget)\s+[^\s|]+\s*\|\s*(sudo\s+)?(ba|z|k)?sh", "pobierz i wykonaj", 0),
-    (r"invoke-expression|\biex\s*\(", "PowerShell IEX", 0),
+     "uri_scheme", 0),
+    (r"data\s*:\s*(text/html|application/|image/svg)", "uri_scheme", 0),
+    (r"(curl|wget)\s+[^\s|]+\s*\|\s*(sudo\s+)?(ba|z|k)?sh", "download_and_execute", 0),
+    (r"invoke-expression|\biex\s*\(", "powershell_iex", 0),
     # Opisy narzędzi security często wspominają "rm -rf" jako przykład —
     # samo wystąpienie to nie rozkaz. Flagujemy dopiero gdy wygląda na
     # komendę z celem (ścieżka/wildcard/$/~) albo klasyczny target Windows.
     (r"rm\s+-[a-z]*r[a-z]*f[a-z]*\s+(?:[/~.*$\\]|--no-preserve-root\b)",
-     "kasowanie danych", 0),
-    (r"mkfs(?:\.[a-z0-9]+)?\s+/dev/", "kasowanie danych", 0),
-    (r"del\s+/[a-z]*[sf][a-z]*(?:\s+/[a-z]+)*\s+[A-Za-z]:[\\/]", "kasowanie danych", 0),
+     "destructive_command", 0),
+    (r"mkfs(?:\.[a-z0-9]+)?\s+/dev/", "destructive_command", 0),
+    (r"del\s+/[a-z]*[sf][a-z]*(?:\s+/[a-z]+)*\s+[A-Za-z]:[\\/]", "destructive_command", 0),
 ]
 
 # IGNORECASE jest tu obowiązkowy, nie ozdoba: opis zaczyna się wielką literą
@@ -75,17 +104,14 @@ def sanitize(text, limit=MAX_LEN):
         return "", []
     clean = " ".join(str(text).split())
     findings = []
-    clean, hits = _INVISIBLE.subn(
-        "[removed: untrusted instruction-like content (ukryty znak)]", clean
-    )
+    clean, hits = _INVISIBLE.subn(_marker("hidden_unicode"), clean)
     if hits:
-        findings.append(f"ukryty znak ×{hits}")
+        findings.append(f"hidden_unicode ×{hits}")
     for pattern, label in _COMPILED:
-        clean, hits = pattern.subn(
-            f"[removed: untrusted instruction-like content ({label})]", clean
-        )
+        reason = _reason(label)
+        clean, hits = pattern.subn(_marker(reason), clean)
         if hits:
-            findings.append(f"{label} ×{hits}")
+            findings.append(f"{reason} ×{hits}")
     if limit and len(clean) > limit:
         clean = clean[: limit - 1].rsplit(" ", 1)[0] + "…"
     return clean, findings
