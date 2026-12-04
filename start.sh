@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASE="$(cd "$(dirname "$0")" && pwd)"
+cd "$BASE"
+
+PID_FILE="$BASE/data/web.pid"
+LOG_FILE="$BASE/data/web.log"
+mkdir -p "$BASE/data"
+
+if [ -f "$PID_FILE" ]; then
+  PID="$(cat "$PID_FILE" 2>/dev/null || true)"
+  if [ -n "${PID:-}" ] && kill -0 "$PID" 2>/dev/null; then
+    echo "Web UI już działa (PID $PID)."
+    echo "Log: $LOG_FILE"
+    echo "Status: ./status.sh"
+    exit 0
+  fi
+  rm -f "$PID_FILE"
+fi
+
+echo "Uruchamiam awesome-core web UI w tle..."
+nohup ./awesome web "$@" > "$LOG_FILE" 2>&1 &
+PID=$!
+echo "$PID" > "$PID_FILE"
+
+# krótki check, czy nie padło od razu
+sleep 1
+if kill -0 "$PID" 2>/dev/null; then
+  echo "Działa (PID $PID)."
+  echo "Log: $LOG_FILE"
+  echo "Zatrzymaj: ./stop.sh"
+  echo "Status: ./status.sh"
+else
+  echo "Proces zakończył się od razu. Ostatnie linie logu:"
+  tail -n 40 "$LOG_FILE" || true
+  rm -f "$PID_FILE"
+  exit 1
+fi
