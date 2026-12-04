@@ -11,7 +11,7 @@
 
 <!-- mcp-name: io.github.twojlogin/awesome-core -->
 
-[English](README.md) · **Polski**
+[English](README.md) · **Polski 🇵🇱**
 
 ## Czym to jest, w jednym zdaniu
 
