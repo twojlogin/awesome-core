@@ -9,7 +9,6 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
 from flask import (
     Flask,
@@ -434,28 +433,6 @@ def _first_arg(args, name, default=""):
     return value.strip() if value else default
 
 
-def _safe_local_redirect(target, fallback="/"):
-    raw = target or ""
-    if not isinstance(raw, str):
-        return fallback
-    if "\\" in raw or "%5c" in raw.lower() or "%5C" in raw:
-        return fallback
-    if not raw.startswith("/") or raw.startswith("//"):
-        return fallback
-    parsed = urlparse(raw)
-    if parsed.scheme or parsed.netloc:
-        return fallback
-    decoded = unquote(raw)
-    if "\\" in decoded or "%5c" in decoded.lower() or "%5C" in decoded:
-        return fallback
-    if decoded.startswith("//"):
-        return fallback
-    decoded_parsed = urlparse(decoded)
-    if decoded_parsed.scheme or decoded_parsed.netloc:
-        return fallback
-    return raw
-
-
 @app.route("/shortlist/add", methods=["POST"])
 def shortlist_add():
     tools, _, _ = dbs()
@@ -468,7 +445,7 @@ def shortlist_add():
     _status, message = get_shortlist().add(tool, note)
     flash(f"{message}: {tool['name']}", "success")
     fallback = f"/tool/{tool['url_norm']}"
-    return redirect(_safe_local_redirect(request.form.get("back", ""), fallback))
+    return redirect(fallback)
 
 
 @app.route("/shortlist/remove", methods=["POST"])

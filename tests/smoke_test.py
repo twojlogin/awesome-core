@@ -10,6 +10,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -1755,23 +1756,28 @@ class TestDatabase(unittest.TestCase):
 
 
 class TestWebSecurity(unittest.TestCase):
-    def test_safe_local_redirect_blocks_external_and_encoded_variants(self):
+    def test_shortlist_add_ignores_untrusted_back_redirect(self):
         try:
-            from web.app import _safe_local_redirect
+            import web.app as web_app
         except Exception as exc:
             self.skipTest(f"web.app unavailable: {exc}")
 
-        fallback = "/tool/fallback"
-        self.assertEqual(_safe_local_redirect("/search?q=hi", fallback), "/search?q=hi")
-        self.assertEqual(_safe_local_redirect("/tool/a/b", fallback), "/tool/a/b")
-        self.assertEqual(_safe_local_redirect("//evil.com/x", fallback), fallback)
-        self.assertEqual(_safe_local_redirect("/\\evil.com/x", fallback), fallback)
-        self.assertEqual(_safe_local_redirect("https://evil.com", fallback), fallback)
-        self.assertEqual(_safe_local_redirect("http://evil.com", fallback), fallback)
-        self.assertEqual(_safe_local_redirect("/%2f%2fevil.com", fallback), fallback)
-        self.assertEqual(_safe_local_redirect("/%2F%2Fevil.com", fallback), fallback)
-        self.assertEqual(_safe_local_redirect("javascript:alert(1)", fallback), fallback)
-        self.assertEqual(_safe_local_redirect("", fallback), fallback)
+        tool = {"name": "nmap", "url_norm": "nmap"}
+        tools = mock.Mock()
+        tools.get_tool_by_url.return_value = tool
+        shortlist = mock.Mock()
+        shortlist.add.return_value = ("added", "Dodano")
+
+        with mock.patch.object(web_app, "dbs", return_value=(tools, None, None)), \
+             mock.patch.object(web_app, "get_shortlist", return_value=shortlist), \
+             web_app.app.test_request_context(
+                 "/shortlist/add",
+                 method="POST",
+                 data={"tool": "nmap", "back": "https://evil.example/phish"},
+             ):
+            response = web_app.shortlist_add()
+
+        self.assertEqual(response.location, "/tool/nmap")
 
 
 if __name__ == "__main__":
