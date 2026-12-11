@@ -544,9 +544,8 @@ def cmd_web(port=None):
 
     if bootstrap.relaunch_with_flask():
         return
-    try:
-        import flask
-    except ImportError:
+    import importlib.util
+    if importlib.util.find_spec("flask") is None:
         print(FLASK_HINT)
         return
     sys.path.insert(0, str(BASE_DIR / "web"))
