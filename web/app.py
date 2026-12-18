@@ -444,8 +444,7 @@ def shortlist_add():
         return redirect(url_for("index"))
     _status, message = get_shortlist().add(tool, note)
     flash(f"{message}: {tool['name']}", "success")
-    fallback = f"/tool/{tool['url_norm']}"
-    return redirect(fallback)
+    return redirect(url_for("tool_detail", needle=tool["url_norm"]))
 
 
 @app.route("/shortlist/remove", methods=["POST"])
@@ -541,7 +540,7 @@ def tool_action():
         flash(result.get("message", "Operacja nieudana"), "error")
     tool = find_tool(name)
     if tool:
-        return redirect(f"/tool/{tool['url_norm']}")
+        return redirect(url_for("tool_detail", needle=tool["url_norm"]))
     return redirect(url_for("index"))
 
 
