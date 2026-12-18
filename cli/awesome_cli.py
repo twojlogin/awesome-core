@@ -1111,12 +1111,8 @@ def cmd_catalog_audit(args):
 
     limit = _limit_from(args, 20)
     conn = store.connect(BASE_DIR / "data", read_only=True)
-    min_tools = 20
-    if "--min-tools" in args and args.index("--min-tools") + 1 < len(args):
-        try:
-            min_tools = max(1, int(args[args.index("--min-tools") + 1]))
-        except ValueError:
-            min_tools = 20
+    min_tools = _flag_int(args, "--min-tools", 20)
+    min_tools = 20 if min_tools is None else max(1, min_tools)
 
     lists = poisoning.scan_lists(conn, min_tools=min_tools, limit=limit)
     print(f"\nListy z >= {min_tools} narzędziami, które warto obejrzeć "
@@ -1504,9 +1500,9 @@ def main():
         (cmd_mentions if cmd == "mentions" else cmd_why)(tools_db, args[0])
     elif cmd == "underrated":
         tools_db, _, _ = dbs()
-        lang = args[args.index("--lang") + 1] if "--lang" in args else None
-        platform = args[args.index("--os") + 1] if "--os" in args else None
-        limit = int(args[args.index("--limit") + 1]) if "--limit" in args else 20
+        lang = _flag(args, "--lang")
+        platform = _flag(args, "--os")
+        limit = _int_arg(_flag(args, "--limit"), 20, 1)
         cmd_underrated(tools_db, limit=limit, lang=lang, platform=platform)
     elif cmd in {"gems", "hidden_gem", "hidden-gem", "perelki", "perełki"}:
         tools_db, _, _ = dbs()
@@ -1543,7 +1539,7 @@ def main():
         cmd_stats(repo_db, tools_db, curator)
     elif cmd == "top":
         _, repo_db, _ = dbs()
-        cmd_top(repo_db, int(args[0]) if args else 10)
+        cmd_top(repo_db, _int_arg(args[0], 10, 1) if args else 10)
     elif cmd == "install" and args:
         _, _, curator = dbs()
         cmd_install(curator, args[0])
@@ -1598,7 +1594,7 @@ def main():
         cmd_leaks(args)
     elif cmd == "validate":
         cmd_validate(
-            int(args[args.index("--limit") + 1]) if "--limit" in args else None,
+            _flag_int(args, "--limit", None),
             non_github="--non-github" in args,
         )
     elif cmd in {"doctor", "diagnostyka", "co-jest-nie-tak"}:
@@ -1620,7 +1616,7 @@ def main():
     elif cmd == "tui":
         cmd_tui()
     elif cmd == "web":
-        cmd_web(int(args[0]) if args else None)
+        cmd_web(_int_arg(args[0], None, 1) if args else None)
     elif cmd == "fetch" and args:
         cmd_fetch(args[0])
     elif cmd == "topic" and args:
