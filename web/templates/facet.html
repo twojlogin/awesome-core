@@ -8,7 +8,7 @@
         <h2 style="margin:0;">{{ label }} ({{ count }})</h2>
         <span class="dim small">{% if lang == 'pl' %}sortuj{% else %}sort{% endif %}:
             {% for value, pl, en in [('score','score','score'),('consensus','zgoda','consensus'),('stars','gwiazdki','stars'),('list-stars','gwiazdki list','list stars'),('underrated','niedoceniane','underrated'),('gem','perełki','gems'),('name','nazwa','name')] %}
-            <a href="?sort={{ value }}{% if min_stars %}&min_stars={{ min_stars }}{% endif %}" {% if sort == value %}style="color:var(--fg);text-decoration:underline"{% endif %}>{{ pl if lang == 'pl' else en }}</a>{% if not loop.last %} · {% endif %}
+            <a href="?sort={{ value }}{% if min_stars %}&min_stars={{ min_stars }}{% endif %}" {% if sort == value %}style="color:var(--text);text-decoration:underline"{% endif %}>{{ pl if lang == 'pl' else en }}</a>{% if not loop.last %} · {% endif %}
             {% endfor %}
         </span>
     </div>

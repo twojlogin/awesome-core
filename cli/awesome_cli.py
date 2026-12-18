@@ -1373,6 +1373,16 @@ def _flag(args, name):
     return args[index + 1] if index + 1 < len(args) else None
 
 
+def _int_arg(value, default, minimum=None):
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return default
+    if minimum is not None:
+        n = max(minimum, n)
+    return n
+
+
 def _limit_from(args, default=20):
     """--limit N albo pozycyjna liczba. Śmieciowe wejście → default, nie wyjątek.
 
@@ -1406,7 +1416,7 @@ def parse_search_args(args):
         elif arg in valued and i + 1 < len(args):
             key, value = arg, args[i + 1]
             if key == "--limit":
-                filters["limit"] = max(1, int(value))
+                filters["limit"] = _int_arg(value, 20, 1)
             elif key == "--lang":
                 filters["lang"] = value
             elif key in {"--os", "--platform"}:
@@ -1416,9 +1426,9 @@ def parse_search_args(args):
             elif key == "--list":
                 filters["source"] = value
             elif key == "--min-stars":
-                filters["min_stars"] = int(value)
+                filters["min_stars"] = _int_arg(value, 0)
             elif key == "--min-consensus":
-                filters["min_consensus"] = int(value)
+                filters["min_consensus"] = _int_arg(value, 0)
             elif key == "--sort":
                 filters["sort"] = value
             i += 1
