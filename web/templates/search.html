@@ -21,11 +21,11 @@
         </select>
         <select name="sort">
             {% if lang == 'pl' %}
-            {% for value, label in [('score','score'),('consensus','zgoda kuratorów'),('stars','gwiazdki'),('underrated','niedoceniane'),('gem','perełki'),('name','nazwa')] %}
+            {% for value, label in [('score','score'),('consensus','zgoda kuratorów'),('stars','gwiazdki narzędzia'),('list-stars','gwiazdki listy'),('underrated','niedoceniane'),('gem','perełki'),('name','nazwa')] %}
             <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
             {% else %}
-            {% for value, label in [('score','score'),('consensus','curator consensus'),('stars','stars'),('underrated','underrated'),('gem','hidden gems'),('name','name')] %}
+            {% for value, label in [('score','score'),('consensus','curator consensus'),('stars','tool stars'),('list-stars','list stars'),('underrated','underrated'),('gem','hidden gems'),('name','name')] %}
             <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
             {% endif %}

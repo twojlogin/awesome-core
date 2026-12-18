@@ -521,6 +521,16 @@ class TestCliIsForgiving(unittest.TestCase):
         self.assertIsNone(awesome_cli._flag(["--lang"], "--lang"))
         self.assertIsNone(awesome_cli._flag([], "--lang"))
 
+    def test_parse_search_args_bad_numbers_do_not_raise(self):
+        from cli import awesome_cli
+
+        query, filters = awesome_cli.parse_search_args(
+            ["nmap", "--min-stars", "abc", "--min-consensus", "x", "--limit", "nope"])
+        self.assertEqual(query, "nmap")
+        self.assertEqual(filters["min_stars"], 0)
+        self.assertEqual(filters["min_consensus"], 0)
+        self.assertEqual(filters["limit"], 20)
+
     def test_export_writes_where_asked(self):
         """Regression: "export json --out" brało "--out" jako ścieżkę i pisało
         plik o nazwie "--out" (171 MB) w katalogu roboczym. Potem "git add -A"
@@ -1779,6 +1789,82 @@ class TestWebSecurity(unittest.TestCase):
 
         self.assertEqual(response.location, "/tool/nmap")
 
+
+
+class TestSearchRankingRegressions(unittest.TestCase):
+    def test_exact_name_gets_higher_cap_than_partial_match(self):
+        # Regresja: "ghidra" (dokładna nazwa) dostawała ten sam cap bonusu co
+        # "GhidraMCP"/wrappery; opis wrappera dobijal punkty z tekstu i kanoniczne
+        # narzedzie spadalo nizej. Dokladna nazwa ma wyzszy sufit, ale dalej cap.
+        exact = {"name": "Ghidra", "description": "NSA reverse engineering suite",
+                 "section": "Reverse Engineering", "lang": "java", "source_repo": "a/b",
+                 "tags": "security", "platform": "linux", "lists_count": 12}
+        wrapper = {"name": "GhidraMCP", "description": "ghidra mcp plugin for ghidra automation",
+                   "section": "Reverse Engineering", "lang": "python", "source_repo": "a/b",
+                   "tags": "security;ghidra", "platform": "linux", "lists_count": 9}
+        terms = ["ghidra"]
+        self.assertGreater(ToolsDB._relevance(exact, terms, "ghidra"),
+                           ToolsDB._relevance(wrapper, terms, "ghidra"))
+
+    def test_min_stars_prefers_tool_stars_when_known(self):
+        # Regresja: min_stars przepuszczal narzedzie z tool_stars=728, gdy
+        # source_stars listy bylo 53061. Znane gwiazdki narzedzia maja decydowac.
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            readme_dir = tmp / "offline-db" / "data" / "readmes"
+            readme_dir.mkdir(parents=True)
+            (readme_dir / "test-org__awesome-stars.md").write_text(
+                "# Awesome\n## Tools\n"
+                "- [BigTool](https://github.com/acme/bigtool) - real popular tool\n"
+                "- [SmallOnBigList](https://github.com/acme/small) - small tool on famous list\n",
+                encoding="utf-8",
+            )
+            data_dir = tmp / "data"
+            data_dir.mkdir()
+            (tmp / "offline-db" / "data" / "index.json").write_text(
+                '{"test-org/awesome-stars": {"owner":"test-org","name":"awesome-stars",'
+                '"stars": 53061, "forks":1, "language":"Markdown", "topics":"awesome-list",'
+                '"readme_downloaded": true, "pushed_at":"2026-01-01T00:00:00Z"}}',
+                encoding="utf-8",
+            )
+            build(data_dir=data_dir, verbose=False,
+                  index_file=tmp / "offline-db" / "data" / "index.json",
+                  readme_dir=readme_dir)
+            db = ToolsDB(data_dir)
+            # Symuluj znane gwiazdki narzedzia: bigtool=9000, small=728.
+            from core import store
+            conn = store.connect(data_dir)
+            conn.execute("UPDATE tools SET tool_stars=9000 WHERE name='BigTool'")
+            conn.execute("UPDATE tools SET tool_stars=728 WHERE name='SmallOnBigList'")
+            conn.commit()
+            conn.close()
+            db.reload()
+            rows = db.search("tool", min_stars=5000, limit=50)
+            names = {r["name"] for r in rows}
+            self.assertIn("BigTool", names)
+            self.assertNotIn("SmallOnBigList", names)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_disambiguate_adds_repo_when_owner_same(self):
+        db = ToolsDB.__new__(ToolsDB)
+        # disambiguate odpytuje DB tylko gdy ma nazwy do sprawdzenia globalnie;
+        # podajemy sztuczny conn zwracajacy brak duplikatow globalnych.
+        class _FakeConn:
+            def execute(self, sql, params=()):
+                return []
+        import threading
+        db._local = threading.local()
+        db._local.conn = _FakeConn()
+        rows = [
+            {"name": "Bitwarden", "url_norm": "github.com/bitwarden/server", "url": ""},
+            {"name": "Bitwarden", "url_norm": "github.com/bitwarden/ios", "url": ""},
+        ]
+        out = ToolsDB.disambiguate(db, rows)
+        labels = {r["display_name"] for r in out}
+        self.assertEqual(len(labels), 2)
+        self.assertTrue(any("server" in l for l in labels))
+        self.assertTrue(any("ios" in l for l in labels))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

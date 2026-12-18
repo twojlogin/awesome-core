@@ -1,15 +1,22 @@
 <!DOCTYPE html>
-<html lang="{{ lang }}">
+<html lang="{{ lang }}" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Awesome Core{% endblock %}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root {
-            --bg: #0d1117; --panel: #161b22; --panel2: #1c2128; --border: #30363d;
-            --text: #c9d1d9; --muted: #8b949e; --dim: #6e7681; --accent: #58a6ff;
-            --green: #3fb950; --yellow: #f0c040; --red: #f85149;
+        :root, [data-theme="dark"] {
+            --bg: #000000; --panel: #0a0a0a; --panel2: #141414; --border: #2e2e2e;
+            --text: #f5f5f0; --muted: #d2ddd8; --dim: #9fb5aa; --accent: #5ee6b8;
+            --green: #7dff9a; --yellow: #ffd166; --red: #ff6b6b;
+            --hover-border: #5ee6b8; --code-bg: #141414; --btn-text: #001a10;
+        }
+        [data-theme="light"] {
+            --bg: #ffffff; --panel: #fbfbf8; --panel2: #f0f0e8; --border: #cfcfc2;
+            --text: #111111; --muted: #2f5a4e; --dim: #4f6a62; --accent: #0a7a5a;
+            --green: #1f7a45; --yellow: #a86a00; --red: #c43c2c;
+            --hover-border: #0a7a5a; --code-bg: #f0f0e8; --btn-text: #f7fff9;
         }
         body { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
                background: var(--bg); color: var(--text); line-height: 1.55; }
@@ -26,7 +33,7 @@
         input[type=text], select { background: var(--panel); border: 1px solid var(--border);
                color: var(--text); padding: 0.45rem 0.7rem; font-family: inherit; font-size: 0.92rem; }
         input[type=text] { width: 100%; }
-        button { background: var(--green); border: none; color: #04240f; padding: 0.45rem 1rem;
+        button { background: var(--accent); border: none; color: var(--btn-text); padding: 0.45rem 1rem;
                cursor: pointer; font-family: inherit; font-weight: bold; }
         button.ghost { background: var(--panel2); border: 1px solid var(--border); color: var(--text); font-weight: normal; }
         .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
@@ -34,7 +41,7 @@
         @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
         .panel { background: var(--panel); border: 1px solid var(--border); padding: 0.8rem; margin-bottom: 1rem; }
         .tool { background: var(--panel); border: 1px solid var(--border); padding: 0.55rem 0.75rem; margin-bottom: 0.3rem; }
-        .tool:hover { border-color: #484f58; }
+        .tool:hover { border-color: var(--hover-border); }
         .tool .name { font-weight: bold; color: var(--text); }
         .tool .name:hover { color: var(--accent); }
         .tool .desc { color: var(--muted); font-size: 0.85rem; margin-top: 0.2rem; }
@@ -67,7 +74,7 @@
         .md ul, .md ol { margin: 0.5em 0 0.5em 1.4em; }
         .md li { margin: 0.2em 0; }
         .md li p.md-cont { color: var(--muted); font-size: 0.92em; margin: 0.1em 0 0.1em 0.6em; }
-        .md code { background: #21262d; border: 1px solid var(--border); border-radius: 3px;
+        .md code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 3px;
                    padding: 0.1em 0.35em; font-size: 0.86em; }
         .md pre { background: var(--panel2); border: 1px solid var(--border); border-radius: 4px;
                   padding: 0.8rem; overflow-x: auto; }
@@ -77,12 +84,12 @@
         .md table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 0.88rem; display: block; overflow-x: auto; }
         .md th, .md td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
         .md th { background: var(--panel2); }
-        .md tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+        .md tr:nth-child(even) td { background: rgba(127,127,127,0.06); }
         .md img { max-width: 100%; }
         .md hr { border: none; border-top: 1px solid var(--border); margin: 1.2em 0; }
         .md del { color: var(--dim); }
         .md-toc-list { list-style: none; margin: 0; padding: 0; }
-        .md-toc { padding: 0.15rem 0; border-bottom: 1px solid rgba(48,54,61,0.5); font-size: 0.8rem; }
+        .md-toc { padding: 0.15rem 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
         .md-toc a { float: right; color: var(--dim); margin-left: 0.4rem; }
         .md-toc-1 { color: var(--text); font-weight: bold; }
         .md-toc-2 { padding-left: 0.7rem; }
@@ -98,6 +105,8 @@
         .flash { border: 1px solid var(--border); background: var(--panel2); padding: 0.5rem 0.8rem; margin-bottom: 0.8rem; }
         .flash.error { border-color: var(--red); color: var(--red); }
         .flash.success { border-color: var(--green); color: var(--green); }
+        .theme-toggle { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.55rem; font-size: 0.78rem; cursor: pointer; margin-left: 0.8rem; }
+        .theme-toggle:hover { color: var(--text); border-color: var(--accent); }
     </style>
 </head>
 <body>
@@ -117,6 +126,7 @@
         <span class="small dim" style="margin-left:0.5rem;">
             {% if lang == 'en' %}<strong>EN</strong> · <a href="{{ lang_switch_url('pl') }}">PL</a>{% else %}<a href="{{ lang_switch_url('en') }}">EN</a> · <strong>PL</strong>{% endif %}
         </span>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">☀/☾</button>
     </div>
 </nav>
 <main>
@@ -128,5 +138,20 @@
 {% block content %}{% endblock %}
 </main>
 <footer>local-first · SQLite · {% if lang == 'pl' %}zero sieci po pobraniu{% else %}zero network after download{% endif %} · <a href="/stats">stats</a></footer>
+<script>
+(function () {
+  var key = 'awesome-theme';
+  var root = document.documentElement;
+  var saved = localStorage.getItem(key);
+  if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+  var btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem(key, next);
+  });
+})();
+</script>
 </body>
 </html>

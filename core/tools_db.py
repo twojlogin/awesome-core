@@ -134,7 +134,10 @@ class ToolsDB:
             filters.append("lang = ?")
             params.append(lang)
         if min_stars:
-            filters.append("(COALESCE(tool_stars,0) >= ? OR source_stars >= ?)")
+            filters.append(
+                "(COALESCE(tool_stars,0) >= ?"
+                " OR (COALESCE(tool_stars,0) = 0 AND source_stars >= ?))"
+            )
             params.extend([min_stars, min_stars])
         params.append(int(limit))
         return [
@@ -290,6 +293,15 @@ class ToolsDB:
                 owner = owner_of(row.get("url_norm") or row.get("url") or "")
                 if owner:
                     row["display_name"] = f"{name} ({owner})"
+        # Gdy owner też jest ten sam (np. dwie różne repozytoria jednego
+        # właściciela o tej samej nazwie), dołóż nazwę repo.
+        labels = Counter(row.get("display_name", "") for row in rows)
+        for row in rows:
+            if labels.get(row.get("display_name", ""), 0) > 1:
+                identity = str(row.get("url_norm") or row.get("url") or "")
+                parts = [p for p in identity.split("/") if p]
+                if len(parts) >= 3:
+                    row["display_name"] = f"{row.get('name','')} ({parts[1]}/{parts[2]})"
         return rows
 
     def narrowing_hints(self, query, filters, got, min_results=3):
@@ -447,7 +459,13 @@ class ToolsDB:
         filters = []
         params = []
         if min_stars:
-            filters.append("(COALESCE(t.tool_stars, 0) >= ? OR t.source_stars >= ?)")
+            # Gdy znamy gwiazdki samego narzędzia, to one decydują.
+            # Gdy nie znamy (0/NULL, brak metadanych) — fallback do gwiazdek
+            # listy, żeby filtr nie wycinał dobrych, nie-wzbogaconych wpisów.
+            filters.append(
+                "(COALESCE(t.tool_stars, 0) >= ?"
+                " OR (COALESCE(t.tool_stars, 0) = 0 AND t.source_stars >= ?))"
+            )
             params.extend([int(min_stars), int(min_stars)])
         if alive_only:
             filters.append("t.alive = 1")
@@ -503,7 +521,7 @@ class ToolsDB:
         # czyjeś skrypty zamiast w Ghidrę od NSA. Zmierzone na 15 znanych
         # narzędziach, nie zgadnięte.
         name_bonus = 0.0
-        if q and q == name and len(terms) > 1:
+        if q and q == name:
             name_bonus += 120 * name_weight
         elif q and q in name:
             name_bonus += 45 * name_weight
@@ -534,7 +552,11 @@ class ToolsDB:
                 score += 6
             if low in source:
                 score += 3
-        score += min(name_bonus, NAME_MATCH_CAP)
+        # Dokładna nazwa dostaje wyższy sufit niż "nazwa zawiera zapytanie":
+        # inaczej wrappery/pluginy z opisem pełnym słowa kluczowego wyprzedzają
+        # kanoniczne narzędzie o tej samej nazwie (np. ghidra vs ghidra-mcp).
+        cap = 80 if q and q == name else NAME_MATCH_CAP
+        score += min(name_bonus, cap)
         if tool.get("lists_count", 0) > 1:
             score += 3
         return score
