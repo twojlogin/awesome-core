@@ -27,7 +27,7 @@ from core.tools_db import ToolsDB
 
 PROTOCOL_DEFAULT = "2025-06-18"
 SERVER_NAME = "awesome-core"
-SERVER_VERSION = "2.2.3"
+SERVER_VERSION = "2.2.4"
 
 MAX_LIMIT = 50
 MAX_QUERY = 200
