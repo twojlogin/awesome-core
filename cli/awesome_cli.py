@@ -60,7 +60,7 @@ Data management:
   awesome build                       — rebuild database from READMEs
   awesome enrich [--limit N]          — tool repository metadata (GitHub)
   awesome backfill [--force]          — missing list metadata
-  awesome validate [--limit N]        — check dead links
+  awesome validate [--limit N] [--loop] [--sleep S] — check dead links in batches
   awesome install <name>             — git clone a tool (runs only git)
   awesome export json|csv [path]     — export database
 
@@ -140,7 +140,7 @@ Zarządzanie danymi:
   awesome build                       — przebuduj bazę z README
   awesome enrich [--limit N]          — metadane repozytoriów narzędzi (GitHub)
   awesome backfill [--force]          — metadane brakujących list
-  awesome validate [--limit N]        — sprawdź martwe linki
+  awesome validate [--limit N] [--loop] [--sleep S] — sprawdź martwe linki porcjami
   awesome install <nazwa>            — git clone narzędzia (uruchamia tylko git)
   awesome export json|csv [ścieżka]  — eksport bazy
 
@@ -1084,18 +1084,33 @@ def cmd_backfill(limit=None, force=False, only_missing=False):
     backfill.backfill(limit=limit, force=force, only_missing=only_missing)
 
 
-def cmd_validate(limit=None, non_github=False):
+def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
     from core.validator import Validator
 
-    report = Validator().validate_all(limit=limit, non_github=non_github)
-    print(f"\nSprawdzono w tym przebiegu: {report['total_checked']}")
-    print(f"  znalezionych metadanych: {report['github_found']}"
-          + (f", sprawdzonych poza GitHubem: {report['non_github_checked']}"
-             if non_github else ""))
-    print(f"Stan całej bazy ({report['total']:,} narzędzi):")
-    print(f"  żywych {report['alive']:,} · martwych {report['dead']:,} · "
-          f"jeszcze nie sprawdzonych {report['unknown']:,}")
-    print(f"  czas: {report['seconds']}s")
+    while True:
+        try:
+            report = Validator().validate_all(limit=limit, non_github=non_github)
+        except KeyboardInterrupt:
+            print("\nPrzerwano pętlę.")
+            break
+        print(f"\nSprawdzono w tym przebiegu: {report['total_checked']}")
+        print(f"  znalezionych metadanych: {report['github_found']}"
+              + (f", sprawdzonych poza GitHubem: {report['non_github_checked']}"
+                 if non_github else ""))
+        print(f"Stan całej bazy ({report['total']:,} narzędzi):")
+        print(f"  żywych {report['alive']:,} · martwych {report['dead']:,} · "
+              f"jeszcze nie sprawdzonych {report['unknown']:,}")
+        print(f"  czas: {report['seconds']}s")
+        if not loop:
+            break
+        if report.get("total_checked", 0) == 0:
+            print("Brak nowych do sprawdzenia. Kończę pętlę.")
+            break
+        try:
+            time.sleep(max(0, int(sleep_s)))
+        except KeyboardInterrupt:
+            print("\nPrzerwano pętlę.")
+            break
 
 
 def cmd_catalog_audit(args):
@@ -1668,6 +1683,8 @@ def main():
         cmd_validate(
             _flag_int(args, "--limit", None),
             non_github="--non-github" in args,
+            loop="--loop" in args,
+            sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0),
         )
     elif cmd in {"doctor", "diagnostyka", "co-jest-nie-tak"}:
         sys.exit(cmd_doctor() or 0)

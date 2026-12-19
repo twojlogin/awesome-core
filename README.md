@@ -312,6 +312,12 @@ This is heuristic (masked results, no external reporting). It helps spot issues 
 | `core/mcp.py` (agent adapter) | outside process | no — JSON-RPC over stdio |
 | `download`, `enrich`, `backfill`, `validate`, `install` | no | yes, only on explicit command |
 
+Manual batch (no cron/daemon; run it yourself, stop with `Ctrl+C`):
+
+```bash
+./awesome validate --limit 200 --loop --sleep 1
+```
+
 - Core dependency is stdlib; Flask is for web UI.
 - No models/embeddings/neural nets/LLMs in ranking. Scoring is explicit arithmetic (`core/scoring.py`).
 - MCP is an edge adapter; removing it should not break core functionality.
