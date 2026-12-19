@@ -1100,6 +1100,9 @@ def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
         print(f"Stan całej bazy ({report['total']:,} narzędzi):")
         print(f"  żywych {report['alive']:,} · martwych {report['dead']:,} · "
               f"jeszcze nie sprawdzonych {report['unknown']:,}")
+        if not non_github and report.get("unknown", 0):
+            print("  Uwaga: to nie sprawdza linków spoza GitHuba.")
+            print("  Dla backlogu spoza GitHuba: ./awesome validate --non-github --limit 200 --loop --sleep 1")
         print(f"  czas: {report['seconds']}s")
         if not loop:
             break
