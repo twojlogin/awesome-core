@@ -639,6 +639,24 @@ def cmd_build(export=None):
     return subprocess.run(args, cwd=str(BASE_DIR), check=False).returncode
 
 
+def _flag(args, name):
+    """Wartość flagi albo None — bez awarii na dziwnym wejściu."""
+    if name not in args:
+        return None
+    index = args.index(name)
+    return args[index + 1] if index + 1 < len(args) else None
+
+
+def _int_arg(value, default, minimum=None):
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return default
+    if minimum is not None:
+        n = max(minimum, n)
+    return n
+
+
 def _flag_int(args, name, default=None):
     if name not in args:
         return default
@@ -649,6 +667,24 @@ def _flag_int(args, name, default=None):
         except ValueError:
             return default
     return default
+
+
+def _limit_from(args, default=20):
+    """--limit N albo pozycyjna liczba. Śmieciowe wejście → default, nie wyjątek.
+
+    Wcześniej "awesome lists --limit 5" kończyło się tracebackiem, a to jest
+    dokładnie ten rodzaj błędu, przez który porzuca się narzędzie.
+    """
+    value = _flag(args, "--limit")
+    if value is None:
+        positional = [a for a in args if not a.startswith("-")]
+        value = positional[0] if positional else None
+    try:
+        return max(1, int(value))
+    except (TypeError, ValueError):
+        if value is not None:
+            print(f"Nie rozumiem '{value}' jako liczby — używam {default}.")
+        return default
 
 
 def _flag_value(args, name, stop_at_flags=True):
@@ -1451,40 +1487,6 @@ def store_connect_readonly():
     return store.connect(BASE_DIR / "data", read_only=True)
 
 
-def _flag(args, name):
-    """Wartość flagi albo None — bez awarii na dziwnym wejściu."""
-    if name not in args:
-        return None
-    index = args.index(name)
-    return args[index + 1] if index + 1 < len(args) else None
-
-
-def _int_arg(value, default, minimum=None):
-    try:
-        n = int(value)
-    except (TypeError, ValueError):
-        return default
-    if minimum is not None:
-        n = max(minimum, n)
-    return n
-
-
-def _limit_from(args, default=20):
-    """--limit N albo pozycyjna liczba. Śmieciowe wejście → default, nie wyjątek.
-
-    Wcześniej "awesome lists --limit 5" kończyło się tracebackiem, a to jest
-    dokładnie ten rodzaj błędu, przez który porzuca się narzędzie.
-    """
-    value = _flag(args, "--limit")
-    if value is None:
-        positional = [a for a in args if not a.startswith("-")]
-        value = positional[0] if positional else None
-    try:
-        return max(1, int(value))
-    except (TypeError, ValueError):
-        if value is not None:
-            print(f"Nie rozumiem '{value}' jako liczby — używam {default}.")
-        return default
 
 
 def parse_search_args(args):
