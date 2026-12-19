@@ -275,32 +275,42 @@ def cmd_list(db, repo_name):
 
 
 def cmd_mentions(db, needle):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     tool = db.get_tool_by_url(needle) or db.tool_by_name(needle)
     if not tool:
-        print(f"Nie znaleziono narzędzia: {needle}")
+        print(f"Nie znaleziono narzędzia: {needle}" if ui_pl else f"Tool not found: {needle}")
         return
     mentions = db.mentions(tool["url_norm"])
     print(f"\n{tool['name']} — {tool['url']}")
-    print(
-        f"  {len(mentions)} list, {tool.get('owners_count', 0)} niezależnych autorów, "
-        f"score {tool.get('score', 0):.1f}, lang {tool.get('lang') or '?'}"
-    )
+    if ui_pl:
+        print(
+            f"  {len(mentions)} list, {tool.get('owners_count', 0)} niezależnych autorów, "
+            f"score {tool.get('score', 0):.1f}, lang {tool.get('lang') or '?'}"
+        )
+    else:
+        print(
+            f"  {len(mentions)} lists, {tool.get('owners_count', 0)} independent owners, "
+            f"score {tool.get('score', 0):.1f}, lang {tool.get('lang') or '?'}"
+        )
     for mention in mentions[:40]:
         print(f"  - {mention['source_repo']:<45} {mention['section']}")
 
 
 def cmd_why(db, needle):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     tool = db.get_tool_by_url(needle) or db.tool_by_name(needle)
     if not tool:
-        print(f"Nie znaleziono narzędzia: {needle}")
+        print(f"Nie znaleziono narzędzia: {needle}" if ui_pl else f"Tool not found: {needle}")
         return
     detail = db.explain(tool)
     print(f"\n{tool['name']} — score {detail['score']:.1f}")
-    print(f"  niedoceniane: {detail['underrated']:.1f}")
-    print("  rozkład:")
+    print(f"  {'niedoceniane' if ui_pl else 'underrated'}: {detail['underrated']:.1f}")
+    print("  rozkład:" if ui_pl else "  breakdown:")
     for key, value, weight, points in detail["rows"]:
-        print(f"    {key:<11} {value:>6.2f} × waga {weight:.2f} = {points:>5.1f} pkt")
-    print(f"  listy ({len(detail['mentions'])}):")
+        label = "waga" if ui_pl else "weight"
+        unit = "pkt" if ui_pl else "pts"
+        print(f"    {key:<11} {value:>6.2f} × {label} {weight:.2f} = {points:>5.1f} {unit}")
+    print(f"  {'listy' if ui_pl else 'lists'} ({len(detail['mentions'])}):")
     for mention in detail["mentions"][:10]:
         print(f"    - {mention['source_repo']}")
 
@@ -318,41 +328,47 @@ def cmd_gems(db, limit=20, lang=None):
 
 
 def cmd_info(db, repo_db, curator, name):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     tool = db.get_tool_by_url(name) or db.tool_by_name(name)
     if not tool:
-        print(f"Nie znaleziono narzędzia: {name}")
+        print(f"Nie znaleziono narzędzia: {name}" if ui_pl else f"Tool not found: {name}")
         return
     print(f"\n{tool['name']}")
     print(f"  URL: {tool['url']}")
-    print(f"  Opis: {tool.get('description') or '-'}")
-    print(f"  Język: {tool.get('lang') or '?'}")
+    print(f"  {'Opis' if ui_pl else 'Description'}: {tool.get('description') or '-'}")
+    print(f"  {'Język' if ui_pl else 'Language'}: {tool.get('lang') or '?'}")
     if tool.get("platform"):
-        print(f"  Platforma: {tool['platform']}")
+        print(f"  {'Platforma' if ui_pl else 'Platform'}: {tool['platform']}")
     if tool.get("domains"):
-        print(f"  Domeny: {tool['tags']}")
-    print(f"  Sekcja: {tool.get('section') or 'Other'}")
+        print(f"  {'Domeny' if ui_pl else 'Domains'}: {tool['tags']}")
+    print(f"  {'Sekcja' if ui_pl else 'Section'}: {tool.get('section') or 'Other'}")
     if tool.get("subsection"):
-        print(f"  Podsekcja: {tool['subsection']}")
-    print(f"  Lista: {tool.get('source_repo')} ({tool.get('source_stars', 0)}★)")
-    print(f"  Własne gwiazdki: {tool.get('tool_stars', 0)}")
-    print(f"  W listach: {tool.get('lists_count', 0)} (autorów: {tool.get('owners_count', 0)})")
+        print(f"  {'Podsekcja' if ui_pl else 'Subsection'}: {tool['subsection']}")
+    print(f"  {'Lista' if ui_pl else 'List'}: {tool.get('source_repo')} ({tool.get('source_stars', 0)}★)")
+    print(f"  {'Własne gwiazdki' if ui_pl else 'Own stars'}: {tool.get('tool_stars', 0)}")
+    if ui_pl:
+        print(f"  W listach: {tool.get('lists_count', 0)} (autorów: {tool.get('owners_count', 0)})")
+    else:
+        print(f"  On lists: {tool.get('lists_count', 0)} (owners: {tool.get('owners_count', 0)})")
     if tool.get("clones_skipped"):
-        print(f"  Pominięto kopie list: {tool['clones_skipped']} "
-              "(nie liczą się do zgody kuratorów)")
-    print(f"  Score: {tool.get('score', 0):.1f} | niedoceniane: {tool.get('underrated', 0):.1f}")
+        if ui_pl:
+            print(f"  Pominięto kopie list: {tool['clones_skipped']} (nie liczą się do zgody kuratorów)")
+        else:
+            print(f"  Skipped list copies: {tool['clones_skipped']} (not counted toward curator consensus)")
+    print(f"  Score: {tool.get('score', 0):.1f} | {'niedoceniane' if ui_pl else 'underrated'}: {tool.get('underrated', 0):.1f}")
     if tool.get("alive") is True:
-        print("  Link: żywy")
+        print("  Link: żywy" if ui_pl else "  Link: alive")
     elif tool.get("alive") is False:
-        print(f"  Link: martwy ({tool.get('alive_reason')})")
+        print(f"  Link: {'martwy' if ui_pl else 'dead'} ({tool.get('alive_reason')})")
     method = curator.detect_install_method(tool)
-    print(f"  Instalacja: {method or 'brak automatycznej metody'}")
+    print(f"  {'Instalacja' if ui_pl else 'Install'}: {method or ('brak automatycznej metody' if ui_pl else 'no automatic method')}")
     repo = repo_db.get_repo(tool.get("source_repo", ""))
     if repo:
         report = assess_repo(repo)
-        print(f"  Sygnały listy: {report['status']}")
+        print(f"  {'Sygnały listy' if ui_pl else 'List signals'}: {report['status']}")
         for item in report["attention"]:
             print(f"    ! {item}")
-    print("  Przed instalacją przejrzyj repozytorium i jego instrukcję.")
+    print("  Przed instalacją przejrzyj repozytorium i jego instrukcję." if ui_pl else "  Review the repository and its instructions before installing.")
 
 
 def cmd_demo(repo_db, tools_db):
