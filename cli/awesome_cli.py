@@ -429,34 +429,36 @@ def cmd_random(db):
 
 
 def cmd_audit(db, name, online=False):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     repo = db.get_repo(name)
     if not repo and not online:
-        print(f"Nie znaleziono listy: {name}")
+        print(f"Nie znaleziono listy: {name}" if ui_pl else f"List not found: {name}")
         return
     if online:
         token = github_token()
         if not token:
-            print("Brak tokena. Ustaw GITHUB_TOKEN albo zaloguj gh CLI.")
+            print("Brak tokena. Ustaw GITHUB_TOKEN albo zaloguj gh CLI." if ui_pl else "No token. Set GITHUB_TOKEN or log in with gh CLI.")
             return
         try:
             report = audit_repo(name, token)
         except (RuntimeError, ValueError) as exc:
-            print(f"Audyt online nieudany: {exc}")
+            print(f"Audyt online nieudany: {exc}" if ui_pl else f"Online audit failed: {exc}")
             return
     else:
         report = assess_repo(repo)
-    print(f"\nOcena sygnałów: {name}")
+    print(f"\n{'Ocena sygnałów' if ui_pl else 'Signal assessment'}: {name}")
     print(f"  Status: {report['status']}")
     for item in report["info"]:
         print(f"    - {item}")
     for item in report["attention"]:
         print(f"    ! {item}")
-    print("  To są wskazówki, nie ocena złośliwości.")
+    print("  To są wskazówki, nie ocena złośliwości." if ui_pl else "  These are hints, not a malware verdict.")
 
 
 def cmd_watch(args):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     if not args or (args[0] != "list" and len(args) < 2):
-        print("Użycie: awesome watch add|list|check|remove [owner/repo]")
+        print("Użycie: awesome watch add|list|check|remove [owner/repo]" if ui_pl else "Usage: awesome watch add|list|check|remove [owner/repo]")
         return
     watcher = RepoWatcher()
     action = args[0]
@@ -464,45 +466,50 @@ def cmd_watch(args):
     try:
         if action == "add" and name:
             watcher.add(name)
-            print(f"Dodano do obserwowanych: {name}")
+            print((f"Dodano do obserwowanych: {name}") if ui_pl else f"Added to watch list: {name}")
         elif action == "remove" and name:
-            print("Usunięto." if watcher.remove(name) else "Repo nie było obserwowane.")
+            print(("Usunięto." if watcher.remove(name) else "Repo nie było obserwowane.") if ui_pl else ("Removed." if watcher.remove(name) else "Repo was not watched."))
         elif action == "list":
             for entry in watcher.list() or []:
                 snapshot = entry.get("snapshot") or {}
-                print(f"{entry['repo']} — {snapshot.get('checked_at', 'jeszcze nie sprawdzano')}")
+                print(f"{entry['repo']} — {snapshot.get('checked_at', 'jeszcze nie sprawdzano' if ui_pl else 'not checked yet')}")
         elif action == "check" and name:
             token = github_token()
             if not token:
-                print("Brak tokena.")
+                print("Brak tokena." if ui_pl else "No token.")
                 return
             snapshot, changes = watcher.check(name, token)
-            print(f"Sprawdzono {name}: {snapshot['stars']}★, {snapshot['forks']} forków")
+            if ui_pl:
+                print(f"Sprawdzono {name}: {snapshot['stars']}★, {snapshot['forks']} forków")
+            else:
+                print(f"Checked {name}: {snapshot['stars']}★, {snapshot['forks']} forks")
             for field, change in changes.items():
                 print(f"  {field}: {change['old']} -> {change['new']}")
         else:
-            print("Użycie: awesome watch add|list|check|remove [owner/repo]")
+            print("Użycie: awesome watch add|list|check|remove [owner/repo]" if ui_pl else "Usage: awesome watch add|list|check|remove [owner/repo]")
     except (RuntimeError, ValueError) as exc:
         print(f"Watcher: {exc}")
 
 
 def cmd_stats(repo_db, tools_db, curator):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     stats = tools_db.stats()
     repo_stats = {"total": len(repo_db.repos)}
     curator_stats = curator.get_stats()
-    print("\nStatystyki:")
-    print(f"  Listy: {repo_stats.get('total', 0)}")
-    print(f"  Narzędzia: {stats['total']}")
-    print(f"  Wzmianki w listach: {tools_db.conn.execute('SELECT COUNT(*) FROM tool_mentions').fetchone()[0]}")
-    print(f"  Języki: {stats['langs']} | sekcje: {stats['sections']}")
-    print(f"  Z opisem: {stats['with_desc']} ({stats['with_desc'] * 100 // max(1, stats['total'])}%)")
-    print(f"  Linki: żywe {stats['alive']} | martwe {stats['dead']} | nie sprawdzone {stats['unchecked']}")
-    print(f"  Z metadanymi GitHub (prawdziwe gwiazdki/język): {stats['with_meta']}")
-    print(f"  Kolekcje: {curator_stats.get('collections', 0)} | zainstalowane: {curator_stats.get('installed', 0)}")
-    print("\n  Top języki:")
+    print("\nStatystyki:" if ui_pl else "\nStatistics:")
+    print(f"  {'Listy' if ui_pl else 'Lists'}: {repo_stats.get('total', 0)}")
+    print(f"  {'Narzędzia' if ui_pl else 'Tools'}: {stats['total']}")
+    mentions = tools_db.conn.execute('SELECT COUNT(*) FROM tool_mentions').fetchone()[0]
+    print(f"  {'Wzmianki w listach' if ui_pl else 'List mentions'}: {mentions}")
+    print(f"  {'Języki' if ui_pl else 'Languages'}: {stats['langs']} | {'sekcje' if ui_pl else 'sections'}: {stats['sections']}")
+    print(f"  {'Z opisem' if ui_pl else 'With description'}: {stats['with_desc']} ({stats['with_desc'] * 100 // max(1, stats['total'])}%)")
+    print(f"  {'Linki' if ui_pl else 'Links'}: {'żywe' if ui_pl else 'alive'} {stats['alive']} | {'martwe' if ui_pl else 'dead'} {stats['dead']} | {'nie sprawdzone' if ui_pl else 'unchecked'} {stats['unchecked']}")
+    print(f"  {'Z metadanymi GitHub (prawdziwe gwiazdki/język)' if ui_pl else 'With GitHub metadata (real stars/language)'}: {stats['with_meta']}")
+    print(f"  {'Kolekcje' if ui_pl else 'Collections'}: {curator_stats.get('collections', 0)} | {'zainstalowane' if ui_pl else 'installed'}: {curator_stats.get('installed', 0)}")
+    print("\n  Top languages:" if not ui_pl else "\n  Top języki:")
     for lang, count in tools_db.langs(min_count=50, limit=8):
         print(f"    {count:>7}  {lang}")
-    print("\n  Top platformy:")
+    print("\n  Top platforms:" if not ui_pl else "\n  Top platformy:")
     for platform, count in tools_db.platforms(min_count=100, limit=6):
         print(f"    {count:>7}  {platform}")
 
