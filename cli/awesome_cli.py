@@ -834,7 +834,7 @@ def cmd_status(args=None):
     lang = cli_lang(args)
     msg = "Odczytuję stan lokalnej bazy..." if lang == "pl" else "Reading local database status..."
     print(msg, flush=True)
-    current = status_mod.collect(BASE_DIR / "data")
+    current = status_mod.collect(BASE_DIR / "data", lang=lang)
     for line in status_mod.render(current, lang=lang):
         print(line)
 

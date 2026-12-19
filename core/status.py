@@ -12,16 +12,17 @@ from core.enrich import missing_repos
 BASE_DIR = Path(__file__).parent.parent
 
 
-def collect(data_dir=None):
+def collect(data_dir=None, lang="pl"):
     """Zwraca stan bazy + co warto odświeżyć. Nic nie uruchamia."""
+    pl = str(lang).lower().startswith("pl")
     path = store.db_path(data_dir)
     if not store.db_ready(data_dir):
         return {
             "ready": False,
             "db": str(path),
             "steps": [
-                {"id": "download", "label": "Pobierz listy", "command": "./awesome download"},
-                {"id": "build", "label": "Zbuduj bazę", "command": "./awesome build"},
+                {"id": "download", "label": "Pobierz listy" if pl else "Download lists", "command": "./awesome download"},
+                {"id": "build", "label": "Zbuduj bazę" if pl else "Build database", "command": "./awesome build"},
             ],
         }
 
@@ -72,12 +73,12 @@ def collect(data_dir=None):
             return None
         delta = max(0.0, time.time() - stamp)
         if delta < 90:
-            return "przed chwilą"
+            return "przed chwilą" if pl else "just now"
         if delta < 3600:
-            return f"{delta / 60:.0f} min temu"
+            return f"{delta / 60:.0f} min temu" if pl else f"{delta / 60:.0f} min ago"
         if delta < 86400:
-            return f"{delta / 3600:.1f} h temu"
-        return f"{delta / 86400:.1f} dni temu"
+            return f"{delta / 3600:.1f} h temu" if pl else f"{delta / 3600:.1f} h ago"
+        return f"{delta / 86400:.1f} dni temu" if pl else f"{delta / 86400:.1f} days ago"
 
     started = meta.get("enrich_started_at", "")
     running = bool(started) and started > meta.get("last_enrich", "")
@@ -86,38 +87,41 @@ def collect(data_dir=None):
     if running:
         steps.append({
             "id": "enrich",
-            "label": "Trwa pobieranie metadanych narzędzi",
-            "why": f"start {started} ({age(started)}), cel "
-                   f"{meta.get('enrich_limit', '?')} repozytoriów",
-            "command": "poczekaj albo przerwij (Ctrl+C) — postęp jest zapisywany",
+            "label": "Trwa pobieranie metadanych narzędzi" if pl else "Tool metadata fetch in progress",
+            "why": (f"start {started} ({age(started)}), cel {meta.get('enrich_limit', '?')} repozytoriów"
+                   if pl else f"started {started} ({age(started)}), target {meta.get('enrich_limit', '?')} repos"),
+            "command": "poczekaj albo przerwij (Ctrl+C) — postęp jest zapisywany" if pl else "wait or interrupt (Ctrl+C) — progress is saved",
         })
     if readmes < lists_total:
         steps.append({
             "id": "download",
-            "label": "Pobrać brakujące README",
-            "why": f"{lists_total - readmes} list bez lokalnej kopii README",
+            "label": "Pobrać brakujące README" if pl else "Download missing READMEs",
+            "why": (f"{lists_total - readmes} list bez lokalnej kopii README"
+                   if pl else f"{lists_total - readmes} lists without a local README copy"),
             "command": "./awesome download",
         })
     if lists_no_meta:
         steps.append({
             "id": "backfill",
-            "label": "Uzupełnić metadane list",
-            "why": f"{lists_no_meta} list bez gwiazdek/języka",
+            "label": "Uzupełnić metadane list" if pl else "Backfill list metadata",
+            "why": (f"{lists_no_meta} list bez gwiazdek/języka"
+                   if pl else f"{lists_no_meta} lists missing stars/language"),
             "command": "./awesome backfill",
         })
     if repos_to_fetch:
         steps.append({
             "id": "enrich",
-            "label": "Pobrać metadane narzędzi",
-            "why": f"{repos_to_fetch} repozytoriów GitHub do odpytania "
-                   f"({github_no_meta} narzędzi bez własnych gwiazdek)",
+            "label": "Pobrać metadane narzędzi" if pl else "Fetch tool metadata",
+            "why": (f"{repos_to_fetch} repozytoriów GitHub do odpytania ({github_no_meta} narzędzi bez własnych gwiazdek)"
+                   if pl else f"{repos_to_fetch} GitHub repos to query ({github_no_meta} tools without own stars)"),
             "command": "./awesome enrich",
         })
     if unknown_nongithub:
         steps.append({
             "id": "validate-nongithub",
-            "label": "Sprawdzić linki spoza GitHuba",
-            "why": f"{unknown_nongithub} linków poza GitHubem bez sprawdzenia (ręcznie, porcjami)",
+            "label": "Sprawdzić linki spoza GitHuba" if pl else "Check non-GitHub links",
+            "why": (f"{unknown_nongithub} linków poza GitHubem bez sprawdzenia (ręcznie, porcjami)"
+                   if pl else f"{unknown_nongithub} unchecked non-GitHub links (manual, in batches)"),
             "command": "./awesome validate --non-github --limit 200 --loop --sleep 1",
         })
     last_build = meta.get("last_build", "")
@@ -129,8 +133,8 @@ def collect(data_dir=None):
     if needs_build:
         steps.append({
             "id": "build",
-            "label": "Przebudować bazę",
-            "why": "po backfill/enrichu albo po nowym buildzie",
+            "label": "Przebudować bazę" if pl else "Rebuild database",
+            "why": "po backfill/enrichu albo po nowym buildzie" if pl else "after backfill/enrich or a new build",
             "command": "./awesome build",
         })
 
