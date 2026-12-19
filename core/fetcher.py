@@ -139,9 +139,14 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
     if verbose:
         print(f"[*] GitHub: {api.describe()}")
         if api.search_pause():
-            print("[*] Bez logowania czekam między stronami, bo GitHub "
-                  "dopuszcza 10 zapytań na minutę. Przyspieszysz: "
-                  f"{api.speedup_hint()}")
+            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            if pl:
+                print("[*] Bez logowania czekam między stronami, bo GitHub "
+                      "dopuszcza 10 zapytań na minutę. Przyspieszysz: "
+                      f"{api.speedup_hint()}")
+            else:
+                print("[*] Without login I wait between pages because GitHub allows 10 search requests/minute. Faster with: "
+                      f"{api.speedup_hint()}")
     README_DIR.mkdir(parents=True, exist_ok=True)
     conn = None
     try:
@@ -165,7 +170,8 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
             seen_first = None
             for page in range(start_page, MAX_PAGES + 1):
                 if verbose:
-                    print(f"\n[*] {query} — strona {page}", flush=True)
+                    pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                    print(f"\n[*] {query} — {'strona' if pl else 'page'} {page}", flush=True)
                 payload = api.search_repositories(query, page=page, per_page=PER_PAGE,
                                                   sort=sort)
                 if payload is None:
@@ -176,8 +182,8 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                 first = items[0].get("full_name")
                 if first == seen_first:
                     if verbose:
-                        print(f"[*] Paginacja zapętliła się na {first} "
-                              f"(limit 1000). Kończę to zapytanie.")
+                        pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                        print((f"[*] Paginacja zapętliła się na {first} (limit 1000). Kończę to zapytanie." if pl else f"[*] Pagination looped at {first} (1000 limit). Ending this query."))
                     break
                 seen_first = first
                 for item in items:
@@ -212,7 +218,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                             except Exception:
                                 pass
                         if verbose:
-                            print(f"  [!] wykryto farmę SEO ownera {owner_l} (>=10 repo <30★) — pomijam dalsze", flush=True)
+                            print((f"  [!] wykryto farmę SEO ownera {owner_l} (>=10 repo <30★) — pomijam dalsze" if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else f"  [!] detected SEO farm owner {owner_l} (>=10 repos <30★) — skipping further"), flush=True)
                     if owner_l in owner_farm:
                         deferred += 1
                         continue
@@ -308,13 +314,15 @@ def main(argv=None):
         return_deferred=True)
     status, new, skipped, missing, deferred = result
     if verbose:
-        print(f"\n[*] Nowych/pobranych: {new}")
-        print(f"[*] Pominiętych (już było): {skipped}")
-        print(f"[*] Bez README: {missing}")
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        print(f"\n[*] {'Nowych/pobranych' if pl else 'New/downloaded'}: {new}")
+        print(f"[*] {'Pominiętych (już było)' if pl else 'Skipped (already had)'}: {skipped}")
+        print(f"[*] {'Bez README' if pl else 'Without README'}: {missing}")
         if deferred:
-            print(f"[*] Odroczonych (retry_after): {deferred}")
-        print(f"[*] Pliki w: {README_DIR}")
-        print("[*] Następne: ./awesome build   (a potem ./awesome backfill)")
+            print(f"[*] {'Odroczonych (retry_after)' if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else 'Deferred (retry_after)'}: {deferred}")
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        print(f"[*] {'Pliki w' if pl else 'Files in'}: {README_DIR}")
+        print("[*] Następne: ./awesome build   (a potem ./awesome backfill)" if pl else "[*] Next: ./awesome build   (then ./awesome backfill)")
     return status
 
 
