@@ -156,6 +156,10 @@ def _ui_lang():
     return normalize_lang(lang)
 
 
+def _is_pl():
+    return _ui_lang() == "pl"
+
+
 def _lang_switch_url(target_lang):
     args = request.args.to_dict(flat=True)
     args["lang"] = target_lang
@@ -336,7 +340,7 @@ def awesome_list(repo):
     tools, _, _ = dbs()
     stats = tools.get_list_stats(repo)
     if not stats:
-        flash(f"Lista '{repo}' nie ma narzędzi w bazie", "error")
+        flash(f"Lista '{repo}' nie ma narzędzi w bazie" if _is_pl() else f"List '{repo}' has no tools in the database", "error")
         return redirect(url_for("lists_page"))
     items = tools.by_source_repo(repo, limit=400)
     return render_template(
@@ -383,7 +387,7 @@ def repo_detail(name):
     tools, repo_db, _ = dbs()
     repo = repo_db.get_repo(name)
     if not repo:
-        flash(f"Lista '{name}' nie istnieje w bazie", "error")
+        flash(f"Lista '{name}' nie istnieje w bazie" if _is_pl() else f"List '{name}' does not exist in the database", "error")
         return redirect(url_for("index"))
     text = read_readme(name)
     body, toc = md.render(text, base_url=md.raw_github_url(name))
@@ -440,7 +444,7 @@ def shortlist_add():
     note = request.form.get("note", "").strip()
     tool = tools.get_tool_by_url(needle) or tools.tool_by_name(needle)
     if not tool:
-        flash(f"Nie znaleziono narzędzia: {needle}", "error")
+        flash(f"Nie znaleziono narzędzia: {needle}" if _is_pl() else f"Tool not found: {needle}", "error")
         return redirect(url_for("index"))
     _status, message = get_shortlist().add(tool, note)
     flash(f"{message}: {tool['name']}", "success")
@@ -450,7 +454,7 @@ def shortlist_add():
 @app.route("/shortlist/remove", methods=["POST"])
 def shortlist_remove():
     get_shortlist().remove(request.form.get("url_norm", "").strip())
-    flash("Usunięto z twojej listy", "success")
+    flash("Usunięto z twojej listy" if _is_pl() else "Removed from your list", "success")
     return redirect(url_for("shortlist_page"))
 
 
@@ -470,7 +474,7 @@ def category(name):
     _, repo_db, _ = dbs()
     repos = repo_db.list_category(name)
     if not repos:
-        flash(f"Brak tematu '{name}'", "error")
+        flash(f"Brak tematu '{name}'" if _is_pl() else f"Topic not found: '{name}'", "error")
         return redirect(url_for("index"))
     return render_template("list.html", items=repos, title=name, stats=None)
 
@@ -478,8 +482,9 @@ def category(name):
 @app.route("/random")
 def random_page():
     tools, _, _ = dbs()
-    return render_template("facet.html", kind="random", name="losowe",
-                           label="losowe narzędzia",
+    pl = _is_pl()
+    return render_template("facet.html", kind="random", name="losowe" if pl else "random",
+                           label="losowe narzędzia" if pl else "random tools",
                            results=tools.random(20), sort="score",
                            min_stars=0, count=20, langs=[], platforms=[], domains=[])
 
@@ -527,7 +532,7 @@ def tool_action():
     action = request.form.get("action", "").strip()
     tools, _, _ = dbs()
     if action not in {"install", "uninstall"}:
-        flash("Nieprawidłowa akcja", "error")
+        flash("Nieprawidłowa akcja" if _is_pl() else "Invalid action", "error")
         return redirect(url_for("index"))
     result = (
         local_curator.install_tool(name)
@@ -550,25 +555,25 @@ def add_repo():
         return render_template("add.html")
     url_value = (request.form.get("url") or request.args.get("url") or "").strip().rstrip("/")
     if not url_value:
-        flash("Podaj URL repozytorium", "error")
+        flash("Podaj URL repozytorium" if _is_pl() else "Provide a repository URL", "error")
         return redirect(url_for("add_repo"))
     parsed = urlparse(url_value)
     host = (parsed.hostname or "").lower()
     if host not in {"github.com", "www.github.com"}:
-        flash("Tylko GitHub jest wspierany", "error")
+        flash("Tylko GitHub jest wspierany" if _is_pl() else "Only GitHub is supported", "error")
         return redirect(url_for("add_repo"))
 
     parts = [p for p in parsed.path.strip("/").split("/") if p]
     if len(parts) < 2:
-        flash("Nieprawidłowy URL GitHub", "error")
+        flash("Nieprawidłowy URL GitHub" if _is_pl() else "Invalid GitHub URL", "error")
         return redirect(url_for("add_repo"))
     owner, name = parts[0], parts[1]
 
     ok, message = fetch_readme(owner, name)
     if not ok:
-        flash(f"Błąd: {message}", "error")
+        flash(f"Błąd: {message}" if _is_pl() else f"Error: {message}", "error")
         return redirect(url_for("add_repo"))
-    flash(f"Dodano {owner}/{name} ({message}). Przebuduj bazę: ./awesome build", "success")
+    flash(f"Dodano {owner}/{name} ({message}). Przebuduj bazę: ./awesome build" if _is_pl() else f"Added {owner}/{name} ({message}). Rebuild DB: ./awesome build", "success")
     return redirect(url_for("repo_detail", name=f"{owner}/{name}"))
 
 
@@ -594,10 +599,10 @@ def fetch_readme(owner, name):
 def add_topic():
     topic = request.form.get("topic", "").strip().lower()
     if not topic:
-        flash("Podaj topic", "error")
+        flash("Podaj topic" if _is_pl() else "Provide a topic", "error")
         return redirect(url_for("add_repo"))
     if not TOPIC_RE.fullmatch(topic):
-        flash("Nieprawidłowy topic (dozwolone: a-z, 0-9, myślnik).", "error")
+        flash("Nieprawidłowy topic (dozwolone: a-z, 0-9, myślnik)." if _is_pl() else "Invalid topic (allowed: a-z, 0-9, hyphen).", "error")
         return redirect(url_for("add_repo"))
     # Bezpieczna ścieżka: topic jest walidowane regexem, nie idzie do shella
     return run_step("download", topic)
@@ -620,7 +625,7 @@ def run_step(step, topic="awesome-list", limit=20000):
     elif step == "download":
         safe_topic = (topic or "").strip().lower()
         if not TOPIC_RE.fullmatch(safe_topic):
-            flash("Nieprawidłowy topic (dozwolone: a-z, 0-9, myślnik).", "error")
+            flash("Nieprawidłowy topic (dozwolone: a-z, 0-9, myślnik)." if _is_pl() else "Invalid topic (allowed: a-z, 0-9, hyphen).", "error")
             return redirect(url_for("refresh_page"))
         safe_topic = re.sub(r"[^a-z0-9-]", "", safe_topic)
         code, log = run_script(
@@ -630,7 +635,7 @@ def run_step(step, topic="awesome-list", limit=20000):
             env={"AWESOME_TOPIC": safe_topic},
         )
     else:
-        flash("Nieznany krok", "error")
+        flash("Nieznany krok" if _is_pl() else "Unknown step", "error")
         return redirect(url_for("refresh_page"))
     global tools_db, repo_db
     tools_db = repo_db = None
