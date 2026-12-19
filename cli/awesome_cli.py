@@ -59,7 +59,7 @@ Data management:
   awesome download [topic] [--limit N] — download awesome lists (works on Windows)
   awesome build                       — rebuild database from READMEs
   awesome enrich [--limit N]          — tool repository metadata (GitHub)
-  awesome backfill [--force]          — missing list metadata
+  awesome backfill [--limit N] [--force] [--loop] [--sleep S] — missing list metadata in batches
   awesome validate [--limit N] [--loop] [--sleep S] — refresh tool metadata; with --non-github checks external links
   awesome install <name>             — git clone a tool (runs only git)
   awesome export json|csv [path]     — export database
@@ -139,7 +139,7 @@ Zarządzanie danymi:
   awesome download [topic] [--limit N] — pobierz awesome listy (działa na Windows)
   awesome build                       — przebuduj bazę z README
   awesome enrich [--limit N]          — metadane repozytoriów narzędzi (GitHub)
-  awesome backfill [--force]          — metadane brakujących list
+  awesome backfill [--limit N] [--force] [--loop] [--sleep S] — metadane brakujących list porcjami
   awesome validate [--limit N] [--loop] [--sleep S] — odśwież metadane narzędzi; z --non-github sprawdza linki spoza GitHuba
   awesome install <nazwa>            — git clone narzędzia (uruchamia tylko git)
   awesome export json|csv [ścieżka]  — eksport bazy
@@ -1113,11 +1113,23 @@ def cmd_enrich(limit=None):
     return 0 if enrich.enrich(limit=limit) is not None else 1
 
 
-def cmd_backfill(limit=None, force=False, only_missing=False):
+def cmd_backfill(limit=None, force=False, only_missing=False, loop=False, sleep_s=1):
     from core import backfill
 
-    backfill.clean_index()
-    backfill.backfill(limit=limit, force=force, only_missing=only_missing)
+    while True:
+        try:
+            backfill.clean_index()
+            backfill.backfill(limit=limit, force=force, only_missing=only_missing)
+        except KeyboardInterrupt:
+            print("\nPrzerwano pętlę.")
+            break
+        if not loop:
+            break
+        try:
+            time.sleep(max(0, int(sleep_s)))
+        except KeyboardInterrupt:
+            print("\nPrzerwano pętlę.")
+            break
 
 
 def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
@@ -1676,7 +1688,9 @@ def main():
         cmd_enrich(_flag_int(args, "--limit"))
     elif cmd == "backfill":
         cmd_backfill(_flag_int(args, "--limit"), force="--force" in args,
-                     only_missing="--only-missing" in args)
+                     only_missing="--only-missing" in args,
+                     loop="--loop" in args,
+                     sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0))
     elif cmd == "test":
         sys.exit(cmd_test(args) or 0)
     elif cmd in {"selfcheck", "sprawdz-siebie"}:

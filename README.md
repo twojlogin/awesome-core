@@ -315,6 +315,9 @@ This is heuristic (masked results, no external reporting). It helps spot issues 
 Manual batch (no cron/daemon; run it yourself, stop with `Ctrl+C`):
 
 ```bash
+# list metadata (GitHub)
+./awesome backfill --limit 200 --loop --sleep 1
+
 # tool metadata (GitHub)
 ./awesome validate --limit 200 --loop --sleep 1
 
