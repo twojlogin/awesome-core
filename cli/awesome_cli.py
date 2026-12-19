@@ -750,6 +750,7 @@ def cmd_shortlist(tools_db, args):
     """Twoja własna lista: add / rm / list / emit."""
     from core.shortlist import Shortlist
 
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     shortlist = Shortlist(BASE_DIR / "data")
     action = args[0] if args else "list"
     rest = args[1:]
@@ -757,77 +758,85 @@ def cmd_shortlist(tools_db, args):
     if action in {"list", "show", ""}:
         entries = shortlist.items()
         if not entries:
-            print("\nTwoja lista jest pusta. Dodaj narzędzie:\n"
-                  "  ./awesome shortlist add nmap --note \"do skanowania\"")
+            print("\nTwoja lista jest pusta. Dodaj narzędzie:\n  ./awesome shortlist add nmap --note \"do skanowania\"" if ui_pl else
+                  "\nYour list is empty. Add a tool:\n  ./awesome shortlist add nmap --note \"for scanning\"")
             return
-        print(f"\nTwoja lista ({len(entries)}):\n")
+        print(f"\n{'Twoja lista' if ui_pl else 'Your list'} ({len(entries)}):\n")
         for index, entry in enumerate(entries, 1):
             tool = entry.get("tool") or {}
             name = tool.get("name") or entry["url_norm"]
             stars = tool.get("tool_stars") or 0
             lang = tool.get("lang") or "?"
-            flag = "" if entry["in_db"] else "  (nie ma już w bazie)"
-            note = f"\n      notatka: {entry['note']}" if entry["note"] else ""
+            flag = "" if entry["in_db"] else ("  (nie ma już w bazie)" if ui_pl else "  (no longer in DB)")
+            note = f"\n      {'notatka' if ui_pl else 'note'}: {entry['note']}" if entry["note"] else ""
             print(f"  {index:2d}. {name}{flag}")
-            print(f"      {lang} · ⭐{stars:,} · dodane {entry['added_at'][:10]}{note}")
+            print(f"      {lang} · ⭐{stars:,} · {'dodane' if ui_pl else 'added'} {entry['added_at'][:10]}{note}")
             print(f"      {tool.get('url') or entry['url_norm']}")
 
     elif action in {"add", "keep"}:
         if not rest:
-            print("Użycie: awesome shortlist add <nazwa|url> [--notatka \"...\"]")
+            print("Użycie: awesome shortlist add <nazwa|url> [--note \"...\"]" if ui_pl else "Usage: awesome shortlist add <name|url> [--note \"...\"]")
             return
         needle = rest[0]
-        note = _flag_value(rest, "--note") or ""
+        note = _flag_value(rest, "--note") or _flag_value(rest, "--notatka") or ""
         tool = tools_db.get_tool_by_url(needle) or tools_db.tool_by_name(needle)
         if not tool:
-            print(f"Nie znaleziono narzędzia: {needle}")
-            print("Podaj nazwę albo URL, np. ./awesome shortlist add nmap")
+            print(f"{'Nie znaleziono narzędzia' if ui_pl else 'Tool not found'}: {needle}")
+            print("Podaj nazwę albo URL, np. ./awesome shortlist add nmap" if ui_pl else "Provide a name or URL, e.g. ./awesome shortlist add nmap")
             return
         status, message = shortlist.add(tool, note)
         print(f"{message}: {tool['name']}")
         if status == "added":
             print(f"  {tool.get('url')}")
-            print(f"  lista ma już {shortlist.count()} pozycji — "
-                  "`awesome shortlist emit` zrobi z tego Markdown")
+            print((f"  lista ma już {shortlist.count()} pozycji — `awesome shortlist emit` zrobi z tego Markdown")
+                  if ui_pl else
+                  (f"  list now has {shortlist.count()} items — `awesome shortlist emit` will generate Markdown"))
 
     elif action in {"rm", "remove", "del"}:
         if not rest:
-            print("Użycie: awesome shortlist rm <nazwa|url>")
+            print("Użycie: awesome shortlist rm <nazwa|url>" if ui_pl else "Usage: awesome shortlist rm <name|url>")
             return
         needle = rest[0]
         tool = tools_db.get_tool_by_url(needle) or tools_db.tool_by_name(needle)
         identity = tool["url_norm"] if tool else needle
         if shortlist.remove(identity):
-            print(f"Usunięto z twojej listy: {tool['name'] if tool else needle}")
+            print((f"Usunięto z twojej listy: {tool['name'] if tool else needle}") if ui_pl else (f"Removed from your list: {tool['name'] if tool else needle}"))
         else:
-            print("Nie było tego na liście.")
+            print("Nie było tego na liście." if ui_pl else "Item was not on the list.")
 
     elif action in {"emit", "md", "markdown"}:
-        title = _flag_value(rest, "--title") or "Moja lista narzędzi"
+        title = _flag_value(rest, "--title") or ("Moja lista narzędzi" if ui_pl else "My tool list")
         out = None
         if "--out" in rest:
             out = rest[rest.index("--out") + 1]
             if out.endswith(".json"):
                 text = shortlist.to_json(out)
-                print(f"Zapisano JSON: {out}")
+                print(f"{'Zapisano JSON' if ui_pl else 'Saved JSON'}: {out}")
                 return
         group_by = "lang"
         if "--group" in rest:
             group_by = rest[rest.index("--group") + 1]
         text = shortlist.to_markdown(title=title, out_path=out, group_by=group_by)
         if out:
-            print(f"Zapisano Markdown: {out}")
-            print("Wklej tę treść do swojej awesome list na GitHubie.")
+            print(f"{'Zapisano Markdown' if ui_pl else 'Saved Markdown'}: {out}")
+            print("Wklej tę treść do swojej awesome list na GitHubie." if ui_pl else "Paste this into your awesome list on GitHub.")
         else:
             print()
             print(text)
 
     else:
-        print("Użycie: awesome shortlist [list|add|rm|emit] [opcje]")
-        print("  --note \"...\"   notatka przy add")
-        print("  --out plik.md      zapisz zamiast wypisywać")
-        print("  --group lang|platform|domain|section")
-        print("  --title \"Moja lista\"")
+        if ui_pl:
+            print("Użycie: awesome shortlist [list|add|rm|emit] [opcje]")
+            print("  --note \"...\"   notatka przy add")
+            print("  --out plik.md      zapisz zamiast wypisywać")
+            print("  --group lang|platform|domain|section")
+            print("  --title \"Moja lista\"")
+        else:
+            print("Usage: awesome shortlist [list|add|rm|emit] [options]")
+            print("  --note \"...\"   note for add")
+            print("  --out file.md      save instead of printing")
+            print("  --group lang|platform|domain|section")
+            print("  --title \"My list\"")
 
 
 def cmd_mcp(args):
