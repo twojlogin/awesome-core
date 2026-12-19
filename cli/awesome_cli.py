@@ -831,9 +831,11 @@ def cmd_status(args=None):
     from core import status as status_mod
 
     args = args or []
-    print("Odczytuję stan lokalnej bazy...", flush=True)
+    lang = cli_lang(args)
+    msg = "Odczytuję stan lokalnej bazy..." if lang == "pl" else "Reading local database status..."
+    print(msg, flush=True)
     current = status_mod.collect(BASE_DIR / "data")
-    for line in status_mod.render(current):
+    for line in status_mod.render(current, lang=lang):
         print(line)
 
     prev = status_mod.load_snapshot(BASE_DIR / "data")

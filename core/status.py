@@ -166,38 +166,60 @@ def collect(data_dir=None):
     }
 
 
-def render(status):
+def render(status, lang="pl"):
     """Czytelny raport tekstowy (dla CLI)."""
+    pl = str(lang).lower().startswith("pl")
     if not status.get("ready"):
         return [
-            "Baza nie istnieje.",
+            "Baza nie istnieje." if pl else "Database does not exist.",
             f"  DB: {status['db']}",
-            "Kolejność:",
+            "Kolejność:" if pl else "Next steps:",
             *[f"  {s['command']}" for s in status["steps"]],
         ]
-    lines = [
-        "Stan danych",
-        f"  narzędzia:        {status['tools']:,} (unikalne URL)",
-        f"  wzmianki:         {status['mentions']:,}",
-        f"  listy:            {status['lists']} z {status['lists_total']} "
-        f"(README lokalnie: {status['readmes']})",
-        f"  linki:            żywe {status['alive']:,} / martwe {status['dead']:,} / nie sprawdzone {status.get('unknown', 0):,}",
-        f"  poza GitHubem:    {status['nongithub_links']:,} "
-        "(dokumentacja/artykuły — bez gwiazdek z definicji; "
-        f"nie sprawdzone spoza GitHuba: {status.get('unknown_nongithub', 0):,})",
-        f"  baza:             {status['db_size_mb']} MB",
-        f"  ostatni build:    {status['last_build'] or '—'}"
-        + (f" ({status['last_build_age']})" if status["last_build_age"] else ""),
-        f"  ostatni backfill: {status['last_backfill'] or '—'}"
-        + (f" ({status['last_backfill_age']})" if status["last_backfill_age"] else ""),
-        f"  ostatni enrich:   {status['last_enrich'] or '—'}"
-        + (f" ({status['last_enrich_age']})" if status["last_enrich_age"] else "")
-        + ("  ← W TRAKCIE" if status.get("enrich_running") else ""),
-    ]
+    if pl:
+        lines = [
+            "Stan danych",
+            f"  narzędzia:        {status['tools']:,} (unikalne URL)",
+            f"  wzmianki:         {status['mentions']:,}",
+            f"  listy:            {status['lists']} z {status['lists_total']} "
+            f"(README lokalnie: {status['readmes']})",
+            f"  linki:            żywe {status['alive']:,} / martwe {status['dead']:,} / nie sprawdzone {status.get('unknown', 0):,}",
+            f"  poza GitHubem:    {status['nongithub_links']:,} "
+            "(dokumentacja/artykuły — bez gwiazdek z definicji; "
+            f"nie sprawdzone spoza GitHuba: {status.get('unknown_nongithub', 0):,})",
+            f"  baza:             {status['db_size_mb']} MB",
+            f"  ostatni build:    {status['last_build'] or '—'}"
+            + (f" ({status['last_build_age']})" if status["last_build_age"] else ""),
+            f"  ostatni backfill: {status['last_backfill'] or '—'}"
+            + (f" ({status['last_backfill_age']})" if status["last_backfill_age"] else ""),
+            f"  ostatni enrich:   {status['last_enrich'] or '—'}"
+            + (f" ({status['last_enrich_age']})" if status["last_enrich_age"] else "")
+            + ("  ← W TRAKCIE" if status.get("enrich_running") else ""),
+        ]
+    else:
+        lines = [
+            "Data status",
+            f"  tools:            {status['tools']:,} (unique URLs)",
+            f"  mentions:         {status['mentions']:,}",
+            f"  lists:            {status['lists']} of {status['lists_total']} "
+            f"(local READMEs: {status['readmes']})",
+            f"  links:            alive {status['alive']:,} / dead {status['dead']:,} / unchecked {status.get('unknown', 0):,}",
+            f"  non-GitHub:       {status['nongithub_links']:,} "
+            "(docs/articles — no GitHub stars by definition; "
+            f"unchecked non-GitHub: {status.get('unknown_nongithub', 0):,})",
+            f"  database:         {status['db_size_mb']} MB",
+            f"  last build:       {status['last_build'] or '—'}"
+            + (f" ({status['last_build_age']})" if status["last_build_age"] else ""),
+            f"  last backfill:    {status['last_backfill'] or '—'}"
+            + (f" ({status['last_backfill_age']})" if status["last_backfill_age"] else ""),
+            f"  last enrich:      {status['last_enrich'] or '—'}"
+            + (f" ({status['last_enrich_age']})" if status["last_enrich_age"] else "")
+            + ("  ← IN PROGRESS" if status.get("enrich_running") else ""),
+        ]
     steps = status.get("steps") or []
     if steps:
         lines.append("")
-        lines.append("Do odświeżenia (nic nie działa samo):")
+        lines.append("To refresh (nothing runs automatically):" if not pl else "Do odświeżenia (nic nie działa samo):")
         for step in steps:
             lines.append(f"  - {step['label']}: {step['command']}")
             if step.get("why"):
@@ -205,12 +227,12 @@ def render(status):
         lines.append("")
         has_enrich = any(s.get("id") == "enrich" for s in steps)
         if has_enrich:
-            lines.append("Szybko: ./awesome refresh  |  Pełne (z enrich): ./awesome refresh --full")
+            lines.append("Quick: ./awesome refresh  |  Full (with enrich): ./awesome refresh --full" if not pl else "Szybko: ./awesome refresh  |  Pełne (z enrich): ./awesome refresh --full")
         else:
-            lines.append("Wszystko naraz: ./awesome refresh")
+            lines.append("All at once: ./awesome refresh" if not pl else "Wszystko naraz: ./awesome refresh")
     else:
         lines.append("")
-        lines.append("Wszystko aktualne. Nic nie trzeba odświeżać.")
+        lines.append("Everything is up to date. Nothing to refresh." if not pl else "Wszystko aktualne. Nic nie trzeba odświeżać.")
     return lines
 
 
