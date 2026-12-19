@@ -204,58 +204,70 @@ INDEX_FILE = BASE_DIR / "offline-db" / "data" / "index.json"
 
 
 def print_tools(results, limit=20, show_url=True):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     if not results:
-        msg = "Brak wyników." if os.environ.get("AWESOME_LANG", "").lower().startswith("pl") else "No results."
-        print(msg)
+        print("Brak wyników." if ui_pl else "No results.")
         return
     shown_rows = results[:limit]
     for i, tool in enumerate(shown_rows, 1):
-        lang = tool.get("lang") or "?"
+        tool_lang = tool.get("lang") or "?"
         lists = tool.get("lists_count", 0)
         stars = tool.get("tool_stars") or tool.get("source_stars") or 0
-        badge = f"{tool.get('score', 0):.0f} pkt"
+        badge = f"{tool.get('score', 0):.0f} {'pkt' if ui_pl else 'pts'}"
         label = tool.get("display_name") or tool.get("name", "?")
         taken = tool.get("name_taken_by")
-        suffix = f"  ← {taken} narzędzia o tej nazwie" if taken else ""
+        suffix = f"  ← {taken} {'narzędzia o tej nazwie' if ui_pl else 'tools share this name'}" if taken else ""
         print(f"  {i:2d}. {label}{suffix}")
-        print(
-            f"      {lang:<12} list: {lists:<3} gwiazdki: {stars:<7} "
-            f"jakość listy: {badge}"
-        )
+        if ui_pl:
+            print(
+                f"      {tool_lang:<12} list: {lists:<3} gwiazdki: {stars:<7} "
+                f"jakość listy: {badge}"
+            )
+        else:
+            print(
+                f"      {tool_lang:<12} lists: {lists:<3} stars: {stars:<7} "
+                f"list quality: {badge}"
+            )
         if tool.get("platform"):
-            print(f"      platforma: {tool['platform']}")
+            print(f"      {'platforma' if ui_pl else 'platform'}: {tool['platform']}")
         if tool.get("description"):
             print(f"      {tool['description'][:110]}")
         if show_url and tool.get("url"):
             print(f"      {tool['url']}")
     if len(results) > limit:
-        print(f"  ... i {len(results) - limit} więcej")
+        more = len(results) - limit
+        print(f"  ... i {more} więcej" if ui_pl else f"  ... and {more} more")
 
 
 def cmd_langs(db):
-    print("\nJęzyki narzędzi (top 30):")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print("\nJęzyki narzędzi (top 30):" if ui_pl else "\nTool languages (top 30):")
     for lang, count in db.langs(min_count=5, limit=30):
         print(f"  {count:>7}  {lang}")
 
 
 def cmd_platforms(db):
-    print("\nPlatformy:")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print("\nPlatformy:" if ui_pl else "\nPlatforms:")
     for name, count in db.platforms(min_count=5, limit=30):
         print(f"  {count:>7}  {name}")
 
 
 def cmd_domains(db):
-    print("\nDomeny:")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print("\nDomeny:" if ui_pl else "\nDomains:")
     for name, count in db.domains(min_count=5, limit=30):
         print(f"  {count:>7}  {name}")
 
 
 def cmd_lists(db, n=20):
-    print(f"\nListy z najwyższą oceną jakości ({n}):")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print(f"\nListy z najwyższą oceną jakości ({n}):" if ui_pl else f"\nHighest-quality lists ({n}):")
     for row in db.best_lists(n=n, min_tools=10):
+        label = "narzędzi" if ui_pl else "tools"
         print(
             f"  {row['quality']:.2f}  {row['stars']:>7}★  "
-            f"{row['unique_tool_count']:>5} narzędzi  {row['full_name']}"
+            f"{row['unique_tool_count']:>5} {label}  {row['full_name']}"
         )
 
 
