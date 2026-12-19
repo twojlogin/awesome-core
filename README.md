@@ -329,6 +329,17 @@ The catalog is built from **third-party repositories**, so malicious or low-qual
 
 Signals include (heuristic, for manual review): many tools with zero stars, low-diversity or single-owner external GitHub link sets, self-promotion of **other repositories** by the same owner (links inside the audited list's own repo are treated separately as internal/monorepo structure), many dead links, clones of other lists, and suspicious links/domains (typosquatting-like, IPs, punycode, etc.). Audit may also add context labels such as auto-generated star dumps or same-owner multi-list low-reputation farms.
 
+What these checks are good for:
+- `awesome audit` — suspicious lists/farms/link dumps and domain lookalikes.
+- `awesome untrusted` — prompt-injection-like text in descriptions (untrusted model context).
+- `awesome leaks` — known secret/token formats in local data.
+
+What they do **not** catch reliably:
+- bought/farmed GitHub stars or fake popularity;
+- polished but empty/scam projects with normal-looking metadata;
+- malware inside repository code;
+- every leaked secret or every malicious link (heuristics have false positives and false negatives).
+
 Important caveats:
 - **Not malware scanning of target repos.** It flags suspicious signals, not proof of malice.
 - **Signals are for manual review**, not automatic verdicts.

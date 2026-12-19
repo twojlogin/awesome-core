@@ -20,7 +20,11 @@ Nic z GitHuba nigdy nie jest wykonywane: parser wyciąga linki regexem,
 a web escapuje HTML. To właśnie dlatego ta warstwa wystarcza.
 """
 
+import hashlib
+import json
 import re
+from datetime import datetime, timezone
+from pathlib import Path
 
 ALLOWED_REASONS = frozenset({
     "ignore_instructions",
@@ -117,7 +121,67 @@ def sanitize(text, limit=MAX_LEN):
     return clean, findings
 
 
-def scan(conn):
+def content_hash(text):
+    normalized = " ".join(str(text or "").split())
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+
+
+def _override_path(data_dir=None):
+    base = Path(data_dir) if data_dir else Path(__file__).resolve().parent.parent / "data"
+    return base / "untrusted_overrides.json"
+
+
+def load_overrides(data_dir=None):
+    path = _override_path(data_dir)
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def save_overrides(overrides, data_dir=None):
+    path = _override_path(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(overrides, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _finding_rule_id(finding):
+    return str(finding).split(" ", 1)[0].strip()
+
+
+def override_key(url_norm, field, rule_id, digest):
+    return f"{url_norm}\n{field}\n{rule_id}\n{digest}"
+
+
+def add_override(url_norm, field, rule_id, digest, reason, data_dir=None):
+    overrides = load_overrides(data_dir)
+    entry = {
+        "url_norm": url_norm,
+        "field": field,
+        "rule_id": rule_id,
+        "content_hash": digest,
+        "reason": reason,
+        "created_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+    }
+    key = override_key(url_norm, field, rule_id, digest)
+    overrides = [o for o in overrides if override_key(o.get("url_norm"), o.get("field"), o.get("rule_id"), o.get("content_hash")) != key]
+    overrides.append(entry)
+    save_overrides(overrides, data_dir)
+    return entry
+
+
+def _override_index(data_dir=None):
+    index = {}
+    for item in load_overrides(data_dir):
+        key = override_key(item.get("url_norm"), item.get("field"), item.get("rule_id"), item.get("content_hash"))
+        index[key] = item
+    return index
+
+
+def scan(conn, data_dir=None):
     """Przejrzyj bazę pod kątem tekstu wyglądającego na polecenia.
 
     Zwraca (liczba_narzedzi, lista_trafień). Fałszywe alarmy się zdarzą —
@@ -125,16 +189,31 @@ def scan(conn):
     w wzorce. Dlatego wypisujemy fragment, a nie tylko liczbę.
     """
     hits = []
+    overrides = _override_index(data_dir)
     tools = conn.execute("SELECT COUNT(*) FROM tools").fetchone()[0]
     for row in conn.execute("SELECT name, description, url_norm FROM tools"):
         for field in ("name", "description"):
-            _clean, findings = sanitize(row[field], limit=None)
+            original = row[field]
+            clean, findings = sanitize(original, limit=None)
             if findings:
+                digest = content_hash(original)
+                rule_ids = [_finding_rule_id(f) for f in findings]
+                reviewed = []
+                for rule_id in rule_ids:
+                    key = override_key(row["url_norm"], field, rule_id, digest)
+                    if key in overrides:
+                        reviewed.append(rule_id)
+                status = "reviewed_false_positive" if reviewed and len(reviewed) == len(rule_ids) else "open"
                 hits.append({
                     "url": row["url_norm"],
                     "name": row["name"],
                     "field": field,
                     "findings": findings,
+                    "rule_ids": rule_ids,
+                    "content_hash": digest,
+                    "status": status,
+                    "reviewed_rules": reviewed,
+                    "snippet": clean[:160],
                 })
                 break
     return tools, hits

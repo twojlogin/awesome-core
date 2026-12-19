@@ -1188,28 +1188,67 @@ def cmd_selfcheck(tools_db):
     return 0
 
 
-def cmd_untrusted():
+def cmd_untrusted(args=None):
     """Skan bazy pod kątem tekstu wyglądającego na instrukcje (prompt injection).
 
     Opisy w bazie napisali obcy ludzie. Dziś nie ma tam ani jednego
     "ignoruj poprzednie instrukcje", ale warto to sprawdzać samemu, zamiast
     ufać obietnicy. Ten sam filtr siedzi w serwerze MCP.
     """
+    args = list(args or [])
     from core import store, untrusted
 
+    data_dir = BASE_DIR / "data"
+    if "--mark-reviewed" in args:
+        url = _flag(args, "--url")
+        field = _flag(args, "--field") or "description"
+        rule_id = _flag(args, "--rule")
+        reason = _flag(args, "--reason") or "reviewed manually"
+        digest = _flag(args, "--hash")
+        if not (url and rule_id):
+            print("Użycie: awesome untrusted --mark-reviewed --url <url_norm> --rule <rule_id> [--field name|description] [--hash <content_hash>] [--reason \"...\"]")
+            return
+        if not digest:
+            conn = store.connect(read_only=True)
+            _tools, hits = untrusted.scan(conn, data_dir=data_dir)
+            conn.close()
+            match = next((h for h in hits if h["url"] == url and h["field"] == field and rule_id in h["rule_ids"]), None)
+            if not match:
+                print("Nie znaleziono pasującego trafienia (sprawdź --url/--field/--rule).")
+                return
+            digest = match["content_hash"]
+        entry = untrusted.add_override(url, field, rule_id, digest, reason, data_dir=data_dir)
+        print(f"Zapisano wyjątek: {entry['url_norm']} {entry['field']} {entry['rule_id']} {entry['content_hash']}")
+        return
+
     conn = store.connect(read_only=True)
-    tools, hits = untrusted.scan(conn)
+    tools, hits = untrusted.scan(conn, data_dir=data_dir)
     conn.close()
+    open_hits = [h for h in hits if h.get("status") != "reviewed_false_positive"]
+    reviewed_hits = [h for h in hits if h.get("status") == "reviewed_false_positive"]
     print(f"\nSkan {tools:,} narzędzi pod kątem prompt injection")
     if not hits:
         print("  Czysto: nic nie wygląda na polecenia dla modelu.")
-        return
-    print(f"  Podejrzane: {len(hits)} (większość to fałszywe alarmy, np. "
-          f'"Home Assistant" trafia w wzorzec "assistant:")')
-    for hit in hits[:25]:
-        print(f"  - {hit['name'][:38]:38} {hit['field']:11} "
-              f"{', '.join(hit['findings'])}")
-        print(f"      {hit['url']}")
+    else:
+        print(f"  Podejrzane: {len(open_hits)} otwarte, {len(reviewed_hits)} oznaczone jako false positive")
+        for hit in open_hits[:25]:
+            print(f"  - {hit['name'][:38]:38} {hit['field']:11} {', '.join(hit['findings'])}")
+            print(f"      {hit['url']}")
+            print(f"      hash: {hit['content_hash']}  rules: {', '.join(hit['rule_ids'])}")
+
+    out = _flag(args, "--out")
+    if out:
+        path = Path(out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows = [{"category": "prompt-injection", **hit} for hit in hits]
+        if path.suffix.lower() == ".jsonl":
+            with path.open("w", encoding="utf-8") as fh:
+                for row in rows:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        else:
+            path.write_text(json.dumps({"scanned": tools, "open": len(open_hits), "reviewed": len(reviewed_hits), "hits": rows}, ensure_ascii=False, indent=2),
+                            encoding="utf-8")
+        print(f"  Zapisano raport: {path}")
 
 
 def cmd_leaks(args=None):
@@ -1589,7 +1628,7 @@ def main():
         tools_db, _, _ = dbs()
         cmd_selfcheck(tools_db)
     elif cmd in {"untrusted", "trust"}:
-        cmd_untrusted()
+        cmd_untrusted(args)
     elif cmd in {"leaks", "secrets", "wycieki"}:
         cmd_leaks(args)
     elif cmd == "validate":
