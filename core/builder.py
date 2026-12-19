@@ -245,11 +245,19 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
         carried = preserved.get("carried") or _carry_over(conn)
         copied = preserved.get("copied") or {}
         if copied:
-            _log(verbose, f"  zachowano cache/metadane ze starej bazy: "
-                 f"tool_repo_meta={copied.get('tool_repo_meta',0)}, "
-                 f"meta={copied.get('meta',0)}, "
-                 f"repos={copied.get('repos',0)}, "
-                 f"list_fetch_state={copied.get('list_fetch_state',0)}")
+            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            if pl:
+                _log(verbose, f"  zachowano cache/metadane ze starej bazy: "
+                     f"tool_repo_meta={copied.get('tool_repo_meta',0)}, "
+                     f"meta={copied.get('meta',0)}, "
+                     f"repos={copied.get('repos',0)}, "
+                     f"list_fetch_state={copied.get('list_fetch_state',0)}")
+            else:
+                _log(verbose, f"  preserved cache/metadata from old DB: "
+                     f"tool_repo_meta={copied.get('tool_repo_meta',0)}, "
+                     f"meta={copied.get('meta',0)}, "
+                     f"repos={copied.get('repos',0)}, "
+                     f"list_fetch_state={copied.get('list_fetch_state',0)}")
         readme_root = Path(readme_dir) if readme_dir else README_DIR
 
         _log(verbose, "Synchronizacja list...")
@@ -301,13 +309,15 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
                 best[identity] = enriched if current is None else _best_mention(current, enriched)
 
             if verbose and with_readme % 100 == 0 and with_readme:
-                _log(verbose, f"  sparsowano {with_readme} list, {raw_mentions} wystąpień")
+                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                _log(verbose, (f"  sparsowano {with_readme} list, {raw_mentions} wystąpień" if pl else f"  parsed {with_readme} lists, {raw_mentions} mentions"))
 
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
         _log(
             verbose,
-            f"  list z README: {with_readme} | wystąpień: {raw_mentions} | "
-            f"odrzuconych śmieci: {junk_count} | unikalnych narzędzi: {len(best)} "
-            f"| parsowanie: {time.perf_counter() - phase:.1f}s",
+            (f"  list z README: {with_readme} | wystąpień: {raw_mentions} | odrzuconych śmieci: {junk_count} | unikalnych narzędzi: {len(best)} | parsowanie: {time.perf_counter() - phase:.1f}s"
+             if pl else
+             f"  lists with README: {with_readme} | mentions: {raw_mentions} | rejected junk: {junk_count} | unique tools: {len(best)} | parsing: {time.perf_counter() - phase:.1f}s"),
         )
 
         clone_rows, clone_of = _detect_clones(
@@ -315,15 +325,16 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
         )
         if clone_rows:
             summary_clones = clones_mod.summarize(clone_rows)
-            _log(
-                verbose,
-                f"  klony list: {summary_clones['pairs']} par, {summary_clones['clones']} list to kopie "
-                f"({summary_clones['same_owner']} w ręku tego samego autora)",
-            )
+            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            if pl:
+                _log(verbose, f"  klony list: {summary_clones['pairs']} par, {summary_clones['clones']} list to kopie ({summary_clones['same_owner']} w ręku tego samego autora)")
+            else:
+                _log(verbose, f"  list clones: {summary_clones['pairs']} pairs, {summary_clones['clones']} lists are copies ({summary_clones['same_owner']} by the same owner)")
 
         started_quality = time.perf_counter()
         repo_quality, owner_info = _compute_repo_quality(stats_by_repo, repos, all_mentions, best, carried)
-        _log(verbose, f"  jakość list: {time.perf_counter() - started_quality:.1f}s")
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        _log(verbose, (f"  jakość list: {time.perf_counter() - started_quality:.1f}s" if pl else f"  list quality: {time.perf_counter() - started_quality:.1f}s"))
 
         repos_with_tools = {m["repo"] for ms in all_mentions.values() for m in ms}
         # rejestr farm SEO (suspected_farms) na podstawie wykrytych ownerów
@@ -372,19 +383,22 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
                 pass
             conn.commit()
             if detected:
-                _log(verbose, f"  suspected_farms: {len(detected)} aktywnych")
+                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                _log(verbose, (f"  suspected_farms: {len(detected)} aktywnych" if pl else f"  suspected_farms: {len(detected)} active"))
         except Exception:
             pass
 
         tool_meta = store.tool_meta_map(conn)
         if tool_meta:
-            _log(verbose, f"  metadane narzędzi w bazie: {len(tool_meta)} repozytoriów")
+            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            _log(verbose, (f"  metadane narzędzi w bazie: {len(tool_meta)} repozytoriów" if pl else f"  tool metadata in DB: {len(tool_meta)} repos"))
         phase = time.perf_counter()
         rows, mention_rows = _build_tool_rows(
             best, all_mentions, repos, repo_quality, carried, tool_meta, clone_of, owner_info, verbose
         )
 
-        _log(verbose, f"  przygotowanie wierszy: {time.perf_counter() - phase:.1f}s")
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        _log(verbose, (f"  przygotowanie wierszy: {time.perf_counter() - phase:.1f}s" if pl else f"  row preparation: {time.perf_counter() - phase:.1f}s"))
 
         # masowy zapis: indeksy po załadowaniu danych
         _drop_bulk_indexes(conn)
@@ -428,7 +442,8 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
                 count = store.export_csv(conn, path, export_limit)
             else:
                 count = store.export_json(conn, path, export_limit)
-            _log(verbose, f"  eksport {path} ({count} pozycji)")
+            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            _log(verbose, (f"  eksport {path} ({count} pozycji)" if pl else f"  export {path} ({count} items)"))
         conn.close()
         conn = None
         os.replace(tmp_path, final_path)
