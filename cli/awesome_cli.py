@@ -260,14 +260,16 @@ def cmd_lists(db, n=20):
 
 
 def cmd_list(db, repo_name):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     stats = db.get_list_stats(repo_name)
     tools = db.by_source_repo(repo_name, limit=200)
     if not tools:
-        print(f"\nLista '{repo_name}' nie ma narzędzi w bazie.")
+        print(f"\nLista '{repo_name}' nie ma narzędzi w bazie." if ui_pl else f"\nList '{repo_name}' has no tools in the database.")
         return
-    header = f"\n{repo_name}: {len(tools)} narzędzi"
+    header = (f"\n{repo_name}: {len(tools)} narzędzi" if ui_pl else f"\n{repo_name}: {len(tools)} tools")
     if stats:
-        header += f" | jakość {stats.get('quality', 0):.2f} | {stats.get('stars', 0)}★"
+        label = "jakość" if ui_pl else "quality"
+        header += f" | {label} {stats.get('quality', 0):.2f} | {stats.get('stars', 0)}★"
     print(header)
     print_tools(tools, 40, show_url=False)
 
@@ -304,12 +306,14 @@ def cmd_why(db, needle):
 
 
 def cmd_underrated(db, limit=20, lang=None, platform=None):
-    print("\nNiedoceniane (dobra jakość, mało gwiazdek):")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print("\nNiedoceniane (dobra jakość, mało gwiazdek):" if ui_pl else "\nUnderrated (good quality, few stars):")
     print_tools(db.underrated(limit=limit, lang=lang, platform=platform), limit, show_url=False)
 
 
 def cmd_gems(db, limit=20, lang=None):
-    print("\nUkryte perełki:")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print("\nUkryte perełki:" if ui_pl else "\nHidden gems:")
     print_tools(db.gems(limit=limit, lang=lang), limit, show_url=False)
 
 
@@ -1562,8 +1566,7 @@ def main():
     if cmd == "search" and args:
         query, filters = parse_search_args(args)
         if not query:
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
-            print("Użycie: awesome search <zapytanie> [--lang python --os windows]" if pl else "Usage: awesome search <query> [--lang python --os windows]")
+            print("Usage: awesome search <query> [--lang python --os windows]" if lang != "pl" else "Użycie: awesome search <zapytanie> [--lang python --os windows]")
             return
         tools_db, _, _ = dbs()
         min_consensus = filters.pop("min_consensus", 0)
@@ -1577,7 +1580,7 @@ def main():
         # Cztery narzędzia o nazwie "Sherlock" to cztery różne projekty —
         # bez właściciela laik widzi same duplikaty.
         tools_db.disambiguate(results)
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        pl = lang == "pl"
         print(f"\n{'Szukaj' if pl else 'Search'}: {query}")
         shown = {k: v for k, v in filters.items() if v not in (None, 0, False, "")}
         if shown:
@@ -1587,11 +1590,14 @@ def main():
         print(f"{label}: {len(results)}\n")
         hints = tools_db.narrowing_hints(query, filters, len(results))
         if hints:
-            key, value, count = hints[0]
-            print(f"Uwaga: {len(hints)} filtry łączy AND i zostawiły "
-                  f"{len(results)} wynik(ów).")
-            for k, v, c in hints:
-                print(f"    bez {k}={v}  →  {c} wyników")
+            if pl:
+                print(f"Uwaga: {len(hints)} filtry łączy AND i zostawiły {len(results)} wynik(ów).")
+                for k, v, c in hints:
+                    print(f"    bez {k}={v}  →  {c} wyników")
+            else:
+                print(f"Note: {len(hints)} filters are combined with AND and left {len(results)} result(s).")
+                for k, v, c in hints:
+                    print(f"    without {k}={v}  →  {c} results")
             print()
         print_tools(results, filters["limit"])
     elif cmd in {"langs", "platforms", "domains"}:
