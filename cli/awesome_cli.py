@@ -521,47 +521,52 @@ def cmd_top(repo_db, n=10):
 
 
 def cmd_install(curator, tool_name):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     result = curator.install_tool(tool_name)
     if result["status"] == "installed":
-        print(f"Zainstalowano: {result['path']}")
+        print((f"Zainstalowano: {result['path']}" if ui_pl else f"Installed: {result['path']}"))
     elif result["status"] == "already_installed":
-        print(f"Już zainstalowane: {result['path']}")
+        print((f"Już zainstalowane: {result['path']}" if ui_pl else f"Already installed: {result['path']}"))
     else:
-        print(f"Błąd: {result.get('message')}")
+        print((f"Błąd: {result.get('message')}" if ui_pl else f"Error: {result.get('message')}"))
 
 
 def cmd_uninstall(curator, tool_name):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     result = curator.uninstall_tool(tool_name)
     if result["status"] == "uninstalled":
-        print("Odinstalowano.")
+        print("Odinstalowano." if ui_pl else "Uninstalled.")
     else:
-        print(f"Błąd: {result.get('message')}")
+        print((f"Błąd: {result.get('message')}" if ui_pl else f"Error: {result.get('message')}"))
 
 
 def cmd_installed(curator):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     installed = curator.list_installed()
     if not installed:
-        print("\nBrak zainstalowanych narzędzi.")
+        print("\nBrak zainstalowanych narzędzi." if ui_pl else "\nNo installed tools.")
         return
-    print(f"\nZainstalowane ({len(installed)}):")
+    print((f"\nZainstalowane ({len(installed)}):") if ui_pl else f"\nInstalled ({len(installed)}):")
     for name, info in installed.items():
         print(f"  {name} — {info['method']} — {info['path']}")
 
 
 def cmd_collections(curator):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     colls = curator.list_collections()
     if not colls:
-        print("\nBrak kolekcji.")
+        print("\nBrak kolekcji." if ui_pl else "\nNo collections.")
         return
-    print(f"\nKolekcje ({len(colls)}):")
+    print((f"\nKolekcje ({len(colls)}):") if ui_pl else f"\nCollections ({len(colls)}):")
     for name, info in colls.items():
-        print(f"  {name} ({info['tool_count']} narzędzi) — {info['description']}")
+        print(f"  {name} ({info['tool_count']} {'narzędzi' if ui_pl else 'tools'}) — {info['description']}")
 
 
 def cmd_collection(curator, name):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     tools = curator.get_collection_tools(name)
     if not tools:
-        print(f"\nKolekcja '{name}' nie istnieje lub jest pusta.")
+        print((f"\nKolekcja '{name}' nie istnieje lub jest pusta.") if ui_pl else f"\nCollection '{name}' does not exist or is empty.")
         return
     coll = curator.collections.get(name, {})
     print(f"\n{coll.get('description') or name} ({len(tools)}):")
@@ -599,7 +604,8 @@ def cmd_web(port=None):
 
     if port is None:
         port = _free_port()
-    print(f"Uruchamiam Flask na http://localhost:{port}")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print(f"{'Uruchamiam Flask na' if ui_pl else 'Starting Flask at'} http://localhost:{port}")
     app.run(debug=False, port=port)
 
 
@@ -621,15 +627,16 @@ def cmd_tui():
 
 def cmd_fetch(repo_str):
     from core import store
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
 
     if "/" not in repo_str:
-        print("Użycie: awesome fetch owner/repo")
+        print("Użycie: awesome fetch owner/repo" if ui_pl else "Usage: awesome fetch owner/repo")
         return
     owner, name = repo_str.split("/", 1)
     full = f"{owner}/{name}"
     readme_file = README_DIR / f"{owner}__{name}.md"
     if readme_file.exists():
-        print(f"Już pobrane: {full}")
+        print(f"{'Już pobrane' if ui_pl else 'Already downloaded'}: {full}")
         return
     readme_file.parent.mkdir(parents=True, exist_ok=True)
     for branch in ("main", "master"):
@@ -646,11 +653,11 @@ def cmd_fetch(repo_str):
             store.upsert_repo(conn, full, {"readme_downloaded": True})
             store.mark_readme(conn, full, True)
             conn.close()
-            print(f"Pobrano: {full} — przebuduj bazę: python3 extract_tools.py")
+            print((f"Pobrano: {full} — przebuduj bazę: python3 extract_tools.py" if ui_pl else f"Downloaded: {full} — rebuild DB: python3 extract_tools.py"))
             return
         if readme_file.exists():
             readme_file.unlink()
-    print(f"Błąd: nie znaleziono README dla {full}")
+    print((f"Błąd: nie znaleziono README dla {full}" if ui_pl else f"Error: README not found for {full}"))
 
 
 def cmd_topic(topic, sort="stars", wide=True, limit=None):
@@ -661,8 +668,9 @@ def cmd_topic(topic, sort="stars", wide=True, limit=None):
     prawd do utrzymania.
     """
     from core import fetcher
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
 
-    print(f"Pobieram topic: {topic}" + (" (kilka zapytań)" if wide else ""))
+    print((f"Pobieram topic: {topic}" + (" (kilka zapytań)" if wide else "")) if ui_pl else (f"Downloading topic: {topic}" + (" (multiple queries)" if wide else "")))
     result = fetcher.download(
         topic=topic, wide=wide, sort=sort, limit=limit, data_dir=BASE_DIR / "data")
     if len(result) == 5:
@@ -671,11 +679,10 @@ def cmd_topic(topic, sort="stars", wide=True, limit=None):
         status, new, skipped, missing = result
         deferred = 0
     if status != 0:
-        print(f"Pobieranie zakończone z kodem {status} — `./awesome status` "
-              f"powie, co zostało.")
+        print((f"Pobieranie zakończone z kodem {status} — `./awesome status` powie, co zostało.") if ui_pl else (f"Download finished with code {status} — `./awesome status` will show what's left."))
     if deferred:
-        print(f"Odroczono {deferred} list (retry_after po błędach/404).")
-    print(f"Gotowe. Następny krok: ./awesome build   (potem ./awesome backfill)")
+        print((f"Odroczono {deferred} list (retry_after po błędach/404).") if ui_pl else (f"Deferred {deferred} lists (retry_after after errors/404)."))
+    print(("Gotowe. Następny krok: ./awesome build   (potem ./awesome backfill)") if ui_pl else ("Done. Next step: ./awesome build   (then ./awesome backfill)"))
 
 
 def cmd_build(export=None):
