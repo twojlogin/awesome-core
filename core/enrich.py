@@ -302,20 +302,19 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
 
     if not shutil.which("gh"):
         if verbose:
-            print("Pomijam enrich: pobieranie metadanych wymaga GitHub CLI (gh).")
-            print("  Bez tego ranking nadal działa — opiera się na zgodzie kuratorów.")
-            print("  Żeby dociągnąć prawdziwe gwiazdki: zainstaluj GitHub CLI, "
-                  "potem gh auth login")
+            print("Pomijam enrich: pobieranie metadanych wymaga GitHub CLI (gh)." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "Skipping enrich: fetching metadata requires GitHub CLI (gh).")
+            print("  Bez tego ranking nadal działa — opiera się na zgodzie kuratorów." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "  Ranking still works without it — it uses curator consensus.")
+            print("  Żeby dociągnąć prawdziwe gwiazdki: zainstaluj GitHub CLI, potem gh auth login" if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "  To fetch real stars: install GitHub CLI, then run gh auth login")
         return 0
     if not github_token():
         if verbose:
-            print("Pomijam enrich: GitHub wymaga logowania dla GraphQL.")
-            print("  Bez tego ranking nadal działa — opiera się na zgodzie kuratorów.")
-            print("  Żeby dociągnąć prawdziwe gwiazdki: gh auth login")
+            print("Pomijam enrich: GitHub wymaga logowania dla GraphQL." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "Skipping enrich: GitHub requires login for GraphQL.")
+            print("  Bez tego ranking nadal działa — opiera się na zgodzie kuratorów." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "  Ranking still works without it — it uses curator consensus.")
+            print("  Żeby dociągnąć prawdziwe gwiazdki: gh auth login" if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "  To fetch real stars: gh auth login")
         return 0
     token = github_token()
     if not token and verbose:
-        print("Uwaga: brak tokena — batch po 1 (wolno). Zaloguj gh CLI albo ustaw GITHUB_TOKEN.")
+        print("Uwaga: brak tokena — batch po 1 (wolno). Zaloguj gh CLI albo ustaw GITHUB_TOKEN." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "Warning: no token — batch size 1 (slow). Log in with gh CLI or set GITHUB_TOKEN.")
     conn = store.connect()
     pairs = missing_repos(conn, limit=limit, priority=priority)
     if not pairs:
@@ -325,7 +324,7 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
         return 0
 
     if verbose:
-        print(f"[*] Kolejka enrich: priorytet={'mentions/lists_count DESC' if priority else 'alfabetycznie'}")
+        print(f"[*] Enrich queue: priority={'mentions/lists_count DESC' if priority else 'alphabetical'}" if not os.environ.get('AWESOME_LANG','').lower().startswith('pl') else f"[*] Kolejka enrich: priorytet={'mentions/lists_count DESC' if priority else 'alfabetycznie'}")
 
     stop_requested = {"v": False}
 
@@ -333,7 +332,7 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
         # Sygnatura wymagana przez signal.signal; intentionally unused.
         stop_requested["v"] = True
         if verbose:
-            print("\n[!] Przerwanie: kończę bieżącą paczkę i zapisuję postęp...", flush=True)
+            print("\n[!] Interrupt: finishing current batch and saving progress..." if not os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "\n[!] Przerwanie: kończę bieżącą paczkę i zapisuję postęp...", flush=True)
 
     prev_handler = None
     try:
@@ -363,10 +362,10 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
             if not ok:
                 failures += 1
                 if failures <= 3:
-                    print(f"  Błąd API (próba {failures}/3) — pauza 20s i próbuję dalej.")
+                    print(f"  Błąd API (próba {failures}/3) — pauza 20s i próbuję dalej." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else f"  API error (attempt {failures}/3) — pausing 20s and retrying.")
                     time.sleep(20)
                     continue
-                print("Błąd API 3× z rzędu — zatrzymuję (postęp zapisany).")
+                print("Błąd API 3× z rzędu — zatrzymuję (postęp zapisany)." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else "API error 3 times in a row — stopping (progress saved).")
                 break
             failures = 0
             try:
@@ -389,7 +388,7 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
                     conn.rollback()
                 except Exception:
                     pass
-                print(f"Baza zablokowana ({exc.__class__.__name__}) — ponawiam za 10s.")
+                print(f"Baza zablokowana ({exc.__class__.__name__}) — ponawiam za 10s." if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else f"Database locked ({exc.__class__.__name__}) — retrying in 10s.")
                 time.sleep(10)
                 try:
                     conn.close()
@@ -401,8 +400,11 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
             if verbose and (done % 500 < size or done == total):
                 rate = done / max(0.001, time.perf_counter() - started)
                 eta = (total - done) / max(0.001, rate)
-                print(f"  {done}/{total} repo (żywych {found}, martwych {dead}) "
-                      f"{rate:.0f}/s, ETA {eta / 60:.1f} min", flush=True)
+                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                if pl:
+                    print(f"  {done}/{total} repo (żywych {found}, martwych {dead}) {rate:.0f}/s, ETA {eta / 60:.1f} min", flush=True)
+                else:
+                    print(f"  {done}/{total} repos (alive {found}, dead {dead}) {rate:.0f}/s, ETA {eta / 60:.1f} min", flush=True)
             if not stop_requested["v"]:
                 time.sleep(pause)
     finally:
@@ -432,12 +434,11 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
                 signal.signal(signal.SIGINT, prev_handler)
             except Exception:
                 pass
+    pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
     if stop_requested["v"]:
-        print(f"Przerwano bezpiecznie. Zapisano metadane dla {found} repozytoriów narzędzi "
-              f"({dead} nie istnieje).")
+        print((f"Przerwano bezpiecznie. Zapisano metadane dla {found} repozytoriów narzędzi ({dead} nie istnieje)." if pl else f"Interrupted safely. Saved metadata for {found} tool repos ({dead} missing)."))
     else:
-        print(f"Zapisano metadane dla {found} repozytoriów narzędzi "
-              f"({dead} nie istnieje).")
+        print((f"Zapisano metadane dla {found} repozytoriów narzędzi ({dead} nie istnieje)." if pl else f"Saved metadata for {found} tool repos ({dead} missing)."))
     return found
 
 
