@@ -7,6 +7,7 @@ sprawdzane są opcjonalnie, pojedynczym HEAD-em.
 """
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -63,7 +64,8 @@ class Validator:
             )
             checked += 1
             if verbose and checked % 100 == 0:
-                print(f"  sprawdzono {checked}/{len(rows)}", flush=True)
+                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                print(f"  sprawdzono {checked}/{len(rows)}" if pl else f"  checked {checked}/{len(rows)}", flush=True)
             time.sleep(0.05)
         self.conn.commit()
         return checked

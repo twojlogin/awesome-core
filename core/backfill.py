@@ -196,9 +196,10 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
         full_names = filtered
 
     if not full_names:
-        msg = "Wszystkie listy mają metadane."
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        msg = "Wszystkie listy mają metadane." if pl else "All lists already have metadata."
         if deferred:
-            msg += f" Odroczonych (retry_after): {deferred}."
+            msg += (f" Odroczonych (retry_after): {deferred}." if pl else f" Deferred (retry_after): {deferred}.")
         print(msg)
         conn.close()
         return 0
@@ -216,7 +217,8 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
         # Sygnatura wymagana przez signal.signal; intentionally unused.
         stop_requested["v"] = True
         if verbose:
-            print("\n[!] Przerwanie: kończę bieżącą paczkę i zapisuję postęp...", flush=True)
+            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            print("\n[!] Przerwanie: kończę bieżącą paczkę i zapisuję postęp..." if pl else "\n[!] Interrupt: finishing current batch and saving progress...", flush=True)
 
     prev_handler = None
     try:
@@ -239,7 +241,8 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
             ok, records = fetch(chunk, token)
             if not ok:
                 # błąd API/rate limit: nie oznaczaj wszystkich jako martwe, po prostu przerwij
-                print("Błąd API/rate limit — zatrzymuję, postęp zapisany.")
+                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                print("Błąd API/rate limit — zatrzymuję, postęp zapisany." if pl else "API/rate limit error — stopping, progress saved.")
                 break
             found_keys = set()
             for key, data in records.items():
@@ -278,9 +281,11 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
             done = min(i + size, total)
             if verbose and (done % 200 < size or done == total):
                 rate = done / max(0.001, time.perf_counter() - started)
-                print(f"  {done}/{total} list, uzupełniono {updated} "
-                      f"({rate:.0f}/s, ETA {(total - done) / max(0.001, rate) / 60:.1f} min)",
-                      flush=True)
+                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                if pl:
+                    print(f"  {done}/{total} list, uzupełniono {updated} ({rate:.0f}/s, ETA {(total - done) / max(0.001, rate) / 60:.1f} min)", flush=True)
+                else:
+                    print(f"  {done}/{total} lists, updated {updated} ({rate:.0f}/s, ETA {(total - done) / max(0.001, rate) / 60:.1f} min)", flush=True)
             if not stop_requested["v"]:
                 time.sleep(PAUSE)
     finally:
@@ -307,11 +312,19 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
             except Exception:
                 pass
 
-    msg = f"Uzupełniono {updated} list. Bez metadanych zostało: {still}."
-    if deferred:
-        msg += f" Odroczonych (retry_after): {deferred}."
-    if stop_requested["v"]:
-        msg = "Przerwano bezpiecznie. " + msg
+    pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+    if pl:
+        msg = f"Uzupełniono {updated} list. Bez metadanych zostało: {still}."
+        if deferred:
+            msg += f" Odroczonych (retry_after): {deferred}."
+        if stop_requested["v"]:
+            msg = "Przerwano bezpiecznie. " + msg
+    else:
+        msg = f"Updated {updated} lists. Still missing metadata: {still}."
+        if deferred:
+            msg += f" Deferred (retry_after): {deferred}."
+        if stop_requested["v"]:
+            msg = "Interrupted safely. " + msg
     print(msg)
     return updated
 
@@ -350,7 +363,8 @@ def clean_index(verbose=True):
             json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
         )
     if verbose:
-        print(f"index.json: poprawiono {fixed} wpisów.")
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        print(f"index.json: poprawiono {fixed} wpisów." if pl else f"index.json: fixed {fixed} entries.")
     return fixed
 
 
