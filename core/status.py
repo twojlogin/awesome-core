@@ -31,7 +31,10 @@ def collect(data_dir=None):
         "COALESCE(SUM(tool_stars=0), 0) tools_no_meta, "
         "COALESCE(SUM(tool_stars=0 AND url_norm LIKE 'github.com/%'), 0) "
         "github_no_meta, COALESCE(SUM(alive=1), 0) alive, "
-        "COALESCE(SUM(alive=0), 0) dead FROM tools"
+        "COALESCE(SUM(alive=0), 0) dead, "
+        "COALESCE(SUM(alive IS NULL), 0) unknown, "
+        "COALESCE(SUM(alive IS NULL AND url_norm NOT LIKE 'github.com/%'), 0) unknown_nongithub "
+        "FROM tools"
     ).fetchone()
     mentions = conn.execute("SELECT COUNT(*) FROM tool_mentions").fetchone()[0]
     repo_stats = conn.execute(
@@ -49,6 +52,8 @@ def collect(data_dir=None):
     repo_meta = conn.execute("SELECT COUNT(*) FROM tool_repo_meta").fetchone()[0]
     alive = row["alive"]
     dead = row["dead"]
+    unknown = row["unknown"]
+    unknown_nongithub = row["unknown_nongithub"]
     readmes = 0
     readme_dir = BASE_DIR / "offline-db" / "data" / "readmes"
     if readme_dir.exists():
@@ -108,6 +113,13 @@ def collect(data_dir=None):
                    f"({github_no_meta} narzędzi bez własnych gwiazdek)",
             "command": "./awesome enrich",
         })
+    if unknown_nongithub:
+        steps.append({
+            "id": "validate-nongithub",
+            "label": "Sprawdzić linki spoza GitHuba",
+            "why": f"{unknown_nongithub} linków poza GitHubem bez sprawdzenia (ręcznie, porcjami)",
+            "command": "./awesome validate --non-github --limit 200 --loop --sleep 1",
+        })
     last_build = meta.get("last_build", "")
     last_backfill = meta.get("last_backfill", "")
     last_enrich = meta.get("last_enrich", "")
@@ -137,6 +149,8 @@ def collect(data_dir=None):
         "repo_meta": repo_meta,
         "alive": alive,
         "dead": dead,
+        "unknown": unknown,
+        "unknown_nongithub": unknown_nongithub,
         "last_build": meta.get("last_build", ""),
         "last_build_age": age(meta.get("last_build")),
         "last_build_seconds": meta.get("last_build_seconds", ""),
@@ -167,9 +181,10 @@ def render(status):
         f"  wzmianki:         {status['mentions']:,}",
         f"  listy:            {status['lists']} z {status['lists_total']} "
         f"(README lokalnie: {status['readmes']})",
-        f"  linki:            żywe {status['alive']:,} / martwe {status['dead']:,}",
+        f"  linki:            żywe {status['alive']:,} / martwe {status['dead']:,} / nie sprawdzone {status.get('unknown', 0):,}",
         f"  poza GitHubem:    {status['nongithub_links']:,} "
-        "(dokumentacja/artykuły — bez gwiazdek z definicji)",
+        "(dokumentacja/artykuły — bez gwiazdek z definicji; "
+        f"nie sprawdzone spoza GitHuba: {status.get('unknown_nongithub', 0):,})",
         f"  baza:             {status['db_size_mb']} MB",
         f"  ostatni build:    {status['last_build'] or '—'}"
         + (f" ({status['last_build_age']})" if status["last_build_age"] else ""),

@@ -56,9 +56,10 @@ class Validator:
         checked = 0
         for row in rows:
             ok, reason = self._check_url(row["url"])
+            alive = None if ok is None else (1 if ok else 0)
             self.conn.execute(
                 "UPDATE tools SET alive=?, alive_reason=? WHERE url_norm=?",
-                (1 if ok else 0, reason, row["url_norm"]),
+                (alive, reason, row["url_norm"]),
             )
             checked += 1
             if verbose and checked % 100 == 0:
@@ -79,14 +80,18 @@ class Validator:
                 capture_output=True, text=True, timeout=20,
             )
         except (OSError, subprocess.SubprocessError):
-            return False, "error"
+            return None, "error"
         status = (result.stdout or "").strip()[-3:]
         if status == "200":
             return True, "ok"
         if status in {"301", "302", "307", "308"}:
             return True, "redirect"
-        if status == "429":
-            return None, "rate_limited"
+        if status in {"404", "410"}:
+            return False, f"http_{status}"
+        if status in {"401", "403", "405", "429"}:
+            return None, f"http_{status}"
+        if status.startswith("5") or status in {"000", ""}:
+            return None, f"http_{status or '000'}"
         return False, f"http_{status}"
 
     def _report(self, github_found, non_github_checked, seconds):
