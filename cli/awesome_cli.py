@@ -60,7 +60,7 @@ Data management:
   awesome build                       — rebuild database from READMEs
   awesome enrich [--limit N]          — tool repository metadata (GitHub)
   awesome backfill [--force]          — missing list metadata
-  awesome validate [--limit N] [--loop] [--sleep S] — check dead links in batches
+  awesome validate [--limit N] [--loop] [--sleep S] — refresh tool metadata; with --non-github checks external links
   awesome install <name>             — git clone a tool (runs only git)
   awesome export json|csv [path]     — export database
 
@@ -140,7 +140,7 @@ Zarządzanie danymi:
   awesome build                       — przebuduj bazę z README
   awesome enrich [--limit N]          — metadane repozytoriów narzędzi (GitHub)
   awesome backfill [--force]          — metadane brakujących list
-  awesome validate [--limit N] [--loop] [--sleep S] — sprawdź martwe linki porcjami
+  awesome validate [--limit N] [--loop] [--sleep S] — odśwież metadane narzędzi; z --non-github sprawdza linki spoza GitHuba
   awesome install <nazwa>            — git clone narzędzia (uruchamia tylko git)
   awesome export json|csv [ścieżka]  — eksport bazy
 

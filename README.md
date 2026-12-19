@@ -315,7 +315,11 @@ This is heuristic (masked results, no external reporting). It helps spot issues 
 Manual batch (no cron/daemon; run it yourself, stop with `Ctrl+C`):
 
 ```bash
+# tool metadata (GitHub)
 ./awesome validate --limit 200 --loop --sleep 1
+
+# non-GitHub links backlog
+./awesome validate --non-github --limit 200 --loop --sleep 1
 ```
 
 - Core dependency is stdlib; Flask is for web UI.
