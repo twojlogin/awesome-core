@@ -384,40 +384,47 @@ def cmd_info(db, repo_db, curator, name):
 
 
 def cmd_demo(repo_db, tools_db):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     print("\n=== Awesome Core — demo offline ===")
     stats = tools_db.stats()
     if not stats["total"]:
-        print("Brak lokalnych danych: ./download.sh awesome-list && python3 extract_tools.py")
+        print("Brak lokalnych danych: ./download.sh awesome-list && python3 extract_tools.py" if ui_pl else "No local data: ./download.sh awesome-list && python3 extract_tools.py")
         return
-    print(f"Narzędzia: {stats['total']} | list: {stats['lists']} | języki: {stats['langs']}")
-    print("\n1) Szukanie OSINT:")
+    if ui_pl:
+        print(f"Narzędzia: {stats['total']} | list: {stats['lists']} | języki: {stats['langs']}")
+        print("\n1) Szukanie OSINT:")
+    else:
+        print(f"Tools: {stats['total']} | lists: {stats['lists']} | languages: {stats['langs']}")
+        print("\n1) OSINT search:")
     print_tools(tools_db.search("osint", limit=3), 3, show_url=False)
-    print("\n2) PowerShell pod Windows:")
+    print("\n2) PowerShell on Windows:" if not ui_pl else "\n2) PowerShell pod Windows:")
     print_tools(
         tools_db.search("powershell", limit=3, lang="PowerShell", platform="windows"),
         3, show_url=False,
     )
-    print("\n3) Zgodność kuratorów (najwięcej niezależnych list):")
+    print("\n3) Zgodność kuratorów (najwięcej niezależnych list):" if ui_pl else "\n3) Curator consensus (most independent lists):")
     print_tools(tools_db.top_consensus(limit=3), 3, show_url=False)
-    print("\n4) Niedoceniane perełki:")
+    print("\n4) Niedoceniane perełki:" if ui_pl else "\n4) Underrated gems:")
     print_tools(tools_db.underrated(limit=3), 3, show_url=False)
-    print("\nDalej: ./awesome why <nazwa> | ./awesome langs | ./awesome tui")
+    print("\nDalej: ./awesome why <nazwa> | ./awesome langs | ./awesome tui" if ui_pl else "\nNext: ./awesome why <name> | ./awesome langs | ./awesome tui")
 
 
 def cmd_repos(db, query):
-    print(f"\nSzukaj list: {query}")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print(f"\n{'Szukaj list' if ui_pl else 'Search lists'}: {query}")
     results = db.search(query, limit=20)
-    print(f"Znaleziono: {len(results)}\n")
+    print(f"{'Znaleziono' if ui_pl else 'Found'}: {len(results)}\n")
     for i, (repo, _matches) in enumerate(results, 1):
         print(f"  {i:2d}. {repo['full_name']}  {repo['stars']}★  {repo.get('language') or '?'}")
         if repo.get("description"):
             print(f"      {repo['description'][:90]}")
-        print(f"      jakość {repo.get('quality', 0):.2f} | {repo.get('unique_tool_count', 0)} narzędzi")
+        print(f"      {'jakość' if ui_pl else 'quality'} {repo.get('quality', 0):.2f} | {repo.get('unique_tool_count', 0)} {'narzędzi' if ui_pl else 'tools'}")
 
 
 def cmd_random(db):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     tools = db.random(5)
-    print("\nLosowe narzędzia:")
+    print("\nLosowe narzędzia:" if ui_pl else "\nRandom tools:")
     print_tools(tools, 5)
 
 
