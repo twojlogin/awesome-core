@@ -1110,6 +1110,7 @@ def cmd_catalog_audit(args):
     from core import poisoning, store
 
     limit = _limit_from(args, 20)
+    out = _flag(args, "--out")
     conn = store.connect(BASE_DIR / "data", read_only=True)
     min_tools = _flag_int(args, "--min-tools", 20)
     min_tools = 20 if min_tools is None else max(1, min_tools)
@@ -1136,6 +1137,25 @@ def cmd_catalog_audit(args):
 
     print("\nTo są wskazówki do ręcznego sprawdzenia, nie werdykt bezpieczeństwa.")
     print("Żaden skaner nie gwarantuje, że czegoś nie przepuści.")
+
+    if out:
+        path = Path(out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        report = {
+            "category": "catalog-audit",
+            "min_tools": min_tools,
+            "suspicious_lists": lists,
+            "risky_links": risky,
+        }
+        if path.suffix.lower() == ".jsonl":
+            with path.open("w", encoding="utf-8") as fh:
+                for item in lists:
+                    fh.write(json.dumps({"category": "suspicious-list", **item}, ensure_ascii=False) + "\n")
+                for item in risky:
+                    fh.write(json.dumps({"category": "risky-link", **item}, ensure_ascii=False) + "\n")
+        else:
+            path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Zapisano raport: {path}")
     conn.close()
 
 
@@ -1260,6 +1280,7 @@ def cmd_leaks(args=None):
     """
     args = list(args or [])
     from core import leaks, store
+    out = _flag(args, "--out")
 
     scan_readmes_flag = False
     readmes_path = None
@@ -1321,15 +1342,27 @@ def cmd_leaks(args=None):
     if not hits:
         print("  Czysto: nie znaleziono znanych formatów tokenów/kluczy.")
         print("  (to heurystyki — brak trafień nie gwarantuje braku wycieków)")
-        return
-    print(f"  Podejrzane trafienia: {len(hits)} (wymaga ręcznej weryfikacji)")
-    print("  Sekrety w raporcie są maskowane; nic nie jest wysyłane automatycznie.")
-    for hit in hits[:40]:
-        where = hit["source"] or hit["url"] or "-"
-        print(f"  - {hit['name'][:34]:34} [{hit['kind']}] {hit['field']}")
-        print(f"      {where}  próbka: {hit['sample']}")
-    if len(hits) > 40:
-        print(f"  ... i {len(hits) - 40} kolejnych")
+    else:
+        print(f"  Podejrzane trafienia: {len(hits)} (wymaga ręcznej weryfikacji)")
+        print("  Sekrety w raporcie są maskowane; nic nie jest wysyłane automatycznie.")
+        for hit in hits[:40]:
+            where = hit["source"] or hit["url"] or "-"
+            print(f"  - {hit['name'][:34]:34} [{hit['kind']}] {hit['field']}")
+            print(f"      {where}  próbka: {hit['sample']}")
+        if len(hits) > 40:
+            print(f"  ... i {len(hits) - 40} kolejnych")
+
+    if out:
+        path = Path(out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows = [{"category": "leak", **hit} for hit in hits]
+        if path.suffix.lower() == ".jsonl":
+            with path.open("w", encoding="utf-8") as fh:
+                for row in rows:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        else:
+            path.write_text(json.dumps({"hits": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"  Zapisano raport: {path}")
 
 
 def cmd_export(fmt, out=None, limit=None):
