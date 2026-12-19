@@ -319,7 +319,8 @@ def enrich(limit=None, verbose=True, batch_size=BATCH_SIZE, pause=PAUSE,
     conn = store.connect()
     pairs = missing_repos(conn, limit=limit, priority=priority)
     if not pairs:
-        print("Wszystkie repozytoria narzędzi mają już metadane.")
+        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        print("Wszystkie repozytoria narzędzi mają już metadane." if pl else "All tool repositories already have metadata.")
         conn.close()
         return 0
 

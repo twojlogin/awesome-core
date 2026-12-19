@@ -285,26 +285,27 @@ def load_snapshot(data_dir=None):
         return None
 
 
-def diff_snapshot(current, previous):
+def diff_snapshot(current, previous, lang="pl"):
     """Porównaj dwa snapshoty. Zwraca listę zmian tekstowych."""
     if not current.get("ready") or not previous:
         return []
+    pl = str(lang).lower().startswith("pl")
     lines = []
     prev_at = previous.get("saved_at", "?")
-    lines.append(f"Porównanie z poprzednim snapshotem: {prev_at}")
+    lines.append(f"Porównanie z poprzednim snapshotem: {prev_at}" if pl else f"Compared to previous snapshot: {prev_at}")
     labels = {
-        "tools": "narzędzia",
-        "mentions": "wzmianki",
-        "lists": "listy w bazie",
-        "lists_total": "listy razem",
-        "readmes": "README lokalnie",
-        "alive": "linki żywe",
-        "dead": "linki martwe",
-        "nongithub_links": "poza GitHubem",
-        "db_size_mb": "baza MB",
-        "repos_to_fetch": "repo do enrich",
-        "github_without_own_meta": "narzędzia GH bez meta",
-        "lists_without_meta": "listy bez meta",
+        "tools": "narzędzia" if pl else "tools",
+        "mentions": "wzmianki" if pl else "mentions",
+        "lists": "listy w bazie" if pl else "lists in DB",
+        "lists_total": "listy razem" if pl else "lists total",
+        "readmes": "README lokalnie" if pl else "local READMEs",
+        "alive": "linki żywe" if pl else "alive links",
+        "dead": "linki martwe" if pl else "dead links",
+        "nongithub_links": "poza GitHubem" if pl else "non-GitHub",
+        "db_size_mb": "baza MB" if pl else "DB MB",
+        "repos_to_fetch": "repo do enrich" if pl else "repos to enrich",
+        "github_without_own_meta": "narzędzia GH bez meta" if pl else "GitHub tools without meta",
+        "lists_without_meta": "listy bez meta" if pl else "lists without meta",
     }
     for key in SNAPSHOT_KEYS:
         old = previous.get(key)
@@ -320,5 +321,5 @@ def diff_snapshot(current, previous):
             sign = "+" if delta > 0 else ""
             lines.append(f"  {labels.get(key, key)}: {old:,} -> {new:,} ({sign}{delta:,})")
     if len(lines) == 1:
-        lines.append("  (brak zmian w kluczowych liczbach)")
+        lines.append("  (brak zmian w kluczowych liczbach)" if pl else "  (no changes in key numbers)")
     return lines

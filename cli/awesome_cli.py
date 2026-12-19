@@ -886,7 +886,7 @@ def cmd_status(args=None):
 
     prev = status_mod.load_snapshot(BASE_DIR / "data")
     if prev and current.get("ready"):
-        diff = status_mod.diff_snapshot(current, prev)
+        diff = status_mod.diff_snapshot(current, prev, lang=lang)
         if diff:
             print()
             for line in diff:
@@ -895,7 +895,8 @@ def cmd_status(args=None):
     if "--no-save" not in args and current.get("ready"):
         path = status_mod.save_snapshot(current, BASE_DIR / "data")
         if path and "--quiet" not in args:
-            print(f"\nSnapshot zapisany: {path}")
+            msg = "Snapshot zapisany" if lang == "pl" else "Snapshot saved"
+            print(f"\n{msg}: {path}")
 
 
 REQUIRED_TOOLS = [
