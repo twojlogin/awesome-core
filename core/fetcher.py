@@ -14,6 +14,8 @@ stąd `--wide` łączy kilka zapytań (union).
 
 import json
 import os
+
+from core import lang
 import sys
 import time
 import urllib.error
@@ -23,7 +25,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from core import api, store
+from core import lang, api, store
 
 DATA_DIR = BASE_DIR / "offline-db" / "data"
 README_DIR = DATA_DIR / "readmes"
@@ -139,7 +141,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
     if verbose:
         print(f"[*] GitHub: {api.describe()}")
         if api.search_pause():
-            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            pl = lang.is_pl()
             if pl:
                 print("[*] Bez logowania czekam między stronami, bo GitHub "
                       "dopuszcza 10 zapytań na minutę. Przyspieszysz: "
@@ -170,7 +172,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
             seen_first = None
             for page in range(start_page, MAX_PAGES + 1):
                 if verbose:
-                    pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                    pl = lang.is_pl()
                     print(f"\n[*] {query} — {'strona' if pl else 'page'} {page}", flush=True)
                 payload = api.search_repositories(query, page=page, per_page=PER_PAGE,
                                                   sort=sort)
@@ -182,7 +184,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                 first = items[0].get("full_name")
                 if first == seen_first:
                     if verbose:
-                        pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                        pl = lang.is_pl()
                         print((f"[*] Paginacja zapętliła się na {first} (limit 1000). Kończę to zapytanie." if pl else f"[*] Pagination looped at {first} (1000 limit). Ending this query."))
                     break
                 seen_first = first
@@ -218,7 +220,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                             except Exception:
                                 pass
                         if verbose:
-                            print((f"  [!] wykryto farmę SEO ownera {owner_l} (>=10 repo <30★) — pomijam dalsze" if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else f"  [!] detected SEO farm owner {owner_l} (>=10 repos <30★) — skipping further"), flush=True)
+                            print((f"  [!] wykryto farmę SEO ownera {owner_l} (>=10 repo <30★) — pomijam dalsze" if lang.is_pl() else f"  [!] detected SEO farm owner {owner_l} (>=10 repos <30★) — skipping further"), flush=True)
                     if owner_l in owner_farm:
                         deferred += 1
                         continue
@@ -314,13 +316,13 @@ def main(argv=None):
         return_deferred=True)
     status, new, skipped, missing, deferred = result
     if verbose:
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        pl = lang.is_pl()
         print(f"\n[*] {'Nowych/pobranych' if pl else 'New/downloaded'}: {new}")
         print(f"[*] {'Pominiętych (już było)' if pl else 'Skipped (already had)'}: {skipped}")
         print(f"[*] {'Bez README' if pl else 'Without README'}: {missing}")
         if deferred:
-            print(f"[*] {'Odroczonych (retry_after)' if os.environ.get('AWESOME_LANG','').lower().startswith('pl') else 'Deferred (retry_after)'}: {deferred}")
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            print(f"[*] {'Odroczonych (retry_after)' if lang.is_pl() else 'Deferred (retry_after)'}: {deferred}")
+        pl = lang.is_pl()
         print(f"[*] {'Pliki w' if pl else 'Files in'}: {README_DIR}")
         print("[*] Następne: ./awesome build   (a potem ./awesome backfill)" if pl else "[*] Next: ./awesome build   (then ./awesome backfill)")
     return status

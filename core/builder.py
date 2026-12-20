@@ -3,6 +3,8 @@
 
 import json
 import os
+
+from core import lang
 import sqlite3
 import time
 from collections import defaultdict
@@ -245,7 +247,7 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
         carried = preserved.get("carried") or _carry_over(conn)
         copied = preserved.get("copied") or {}
         if copied:
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            pl = lang.is_pl()
             if pl:
                 _log(verbose, f"  zachowano cache/metadane ze starej bazy: "
                      f"tool_repo_meta={copied.get('tool_repo_meta',0)}, "
@@ -309,10 +311,10 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
                 best[identity] = enriched if current is None else _best_mention(current, enriched)
 
             if verbose and with_readme % 100 == 0 and with_readme:
-                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                pl = lang.is_pl()
                 _log(verbose, (f"  sparsowano {with_readme} list, {raw_mentions} wystąpień" if pl else f"  parsed {with_readme} lists, {raw_mentions} mentions"))
 
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        pl = lang.is_pl()
         _log(
             verbose,
             (f"  list z README: {with_readme} | wystąpień: {raw_mentions} | odrzuconych śmieci: {junk_count} | unikalnych narzędzi: {len(best)} | parsowanie: {time.perf_counter() - phase:.1f}s"
@@ -325,7 +327,7 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
         )
         if clone_rows:
             summary_clones = clones_mod.summarize(clone_rows)
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            pl = lang.is_pl()
             if pl:
                 _log(verbose, f"  klony list: {summary_clones['pairs']} par, {summary_clones['clones']} list to kopie ({summary_clones['same_owner']} w ręku tego samego autora)")
             else:
@@ -333,7 +335,7 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
 
         started_quality = time.perf_counter()
         repo_quality, owner_info = _compute_repo_quality(stats_by_repo, repos, all_mentions, best, carried)
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        pl = lang.is_pl()
         _log(verbose, (f"  jakość list: {time.perf_counter() - started_quality:.1f}s" if pl else f"  list quality: {time.perf_counter() - started_quality:.1f}s"))
 
         repos_with_tools = {m["repo"] for ms in all_mentions.values() for m in ms}
@@ -383,21 +385,21 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
                 pass
             conn.commit()
             if detected:
-                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                pl = lang.is_pl()
                 _log(verbose, (f"  suspected_farms: {len(detected)} aktywnych" if pl else f"  suspected_farms: {len(detected)} active"))
         except Exception:
             pass
 
         tool_meta = store.tool_meta_map(conn)
         if tool_meta:
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            pl = lang.is_pl()
             _log(verbose, (f"  metadane narzędzi w bazie: {len(tool_meta)} repozytoriów" if pl else f"  tool metadata in DB: {len(tool_meta)} repos"))
         phase = time.perf_counter()
         rows, mention_rows = _build_tool_rows(
             best, all_mentions, repos, repo_quality, carried, tool_meta, clone_of, owner_info, verbose
         )
 
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        pl = lang.is_pl()
         _log(verbose, (f"  przygotowanie wierszy: {time.perf_counter() - phase:.1f}s" if pl else f"  row preparation: {time.perf_counter() - phase:.1f}s"))
 
         # masowy zapis: indeksy po załadowaniu danych
@@ -442,7 +444,7 @@ def build(data_dir=None, verbose=True, export=None, export_limit=None,
                 count = store.export_csv(conn, path, export_limit)
             else:
                 count = store.export_json(conn, path, export_limit)
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            pl = lang.is_pl()
             _log(verbose, (f"  eksport {path} ({count} pozycji)" if pl else f"  export {path} ({count} items)"))
         conn.close()
         conn = None

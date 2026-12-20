@@ -15,6 +15,7 @@ nikt nie zgadywał, dlaczego pobieranie się wlecza.
 
 import json
 import os
+from core import lang
 import shutil
 import subprocess
 import time
@@ -102,7 +103,7 @@ def _request(url, headers, timeout=60, retries=3):
                 wait = 60
                 if remaining == "0" and reset and reset.isdigit():
                     wait = max(10, min(900, int(reset) - int(time.time()) + 5))
-                pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                pl = lang.is_pl()
                 print((f"    Limit GitHuba — czekam {wait}s (próba {attempt}/{retries})" if pl else f"    GitHub rate limit — waiting {wait}s (attempt {attempt}/{retries})"), flush=True)
                 time.sleep(wait)
                 continue
@@ -113,7 +114,7 @@ def _request(url, headers, timeout=60, retries=3):
             time.sleep(2 * attempt)
         except (urllib.error.URLError, TimeoutError, OSError, ValueError):
             if attempt == retries:
-                pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                pl = lang.is_pl()
                 print("    Nie udało się połączyć z api.github.com" if pl else "    Could not connect to api.github.com", flush=True)
                 return None
             time.sleep(2 * attempt)
@@ -143,11 +144,11 @@ def get_json(path, params=None, retries=3):
             err = done.stderr.replace("\n", " ")
             if "rate limit" in err.lower():
                 wait = 120
-                pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                pl = lang.is_pl()
                 print((f"    Limit GitHuba — czekam {wait}s (próba {attempt}/{retries})" if pl else f"    GitHub rate limit — waiting {wait}s (attempt {attempt}/{retries})"), flush=True)
                 time.sleep(wait)
                 continue
-            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            pl = lang.is_pl()
             print((f"    Nieudana próba {attempt}/{retries}: {err[:90]}") if pl else (f"    Failed attempt {attempt}/{retries}: {err[:90]}"), flush=True)
             time.sleep(3 * attempt)
         return None

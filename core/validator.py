@@ -8,6 +8,8 @@ sprawdzane są opcjonalnie, pojedynczym HEAD-em.
 
 import json
 import os
+
+from core import lang
 import subprocess
 import sys
 import time
@@ -43,10 +45,10 @@ class Validator:
         if pending_github:
             found = enrich.enrich(limit=limit, verbose=verbose) or 0
         elif verbose and not non_github:
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            pl = lang.is_pl()
             print("Wszystkie repozytoria narzędzi mają już metadane." if pl else "All tool repositories already have metadata.")
         elif verbose and non_github:
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            pl = lang.is_pl()
             print("Metadane narzędzi GitHub są kompletne — sprawdzam linki spoza GitHuba." if pl else "GitHub tool metadata is complete — checking non-GitHub links.")
         checked_non_github = 0
         if non_github:
@@ -73,7 +75,7 @@ class Validator:
             )
             checked += 1
             if verbose and checked % 100 == 0:
-                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                pl = lang.is_pl()
                 print(f"  sprawdzono {checked}/{len(rows)}" if pl else f"  checked {checked}/{len(rows)}", flush=True)
             time.sleep(0.05)
         self.conn.commit()

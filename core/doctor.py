@@ -8,6 +8,8 @@ internet". Każdy punkt ma status: ok / warn / fail.
 """
 
 import os
+
+from core import lang
 import sys
 from pathlib import Path
 
@@ -24,9 +26,9 @@ def _check(status, name, detail, action=""):
 
 def run(base_dir=None, network=True):
     """Zwraca listę punktów. network=False pomija kontakt z siecią (testy)."""
-    from core import api
+    from core import lang, api
 
-    pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+    pl = lang.is_pl()
     base = Path(base_dir or BASE_DIR)
     points = []
 
@@ -112,7 +114,7 @@ def run(base_dir=None, network=True):
 
 def summary(points):
     """Blok do wklejenia w zgłoszeniu błędu — bez sekretów."""
-    pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+    pl = lang.is_pl()
     lines = ["awesome doctor —", f"python: {sys.version.split()[0]}",
              f"{'platforma' if pl else 'platform'}: {sys.platform}"]
     lines += [f"  [{p['status']}] {p['name']}: {p['detail']}"

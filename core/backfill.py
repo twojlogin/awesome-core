@@ -8,6 +8,8 @@ i sortowanie po gwiazdkach nie miało o czym sortować.
 
 import json
 import os
+
+from core import lang
 import signal
 import subprocess
 import sys
@@ -16,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from core import store
+from core import lang, store
 
 BASE_DIR = Path(__file__).parent.parent
 
@@ -196,7 +198,7 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
         full_names = filtered
 
     if not full_names:
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        pl = lang.is_pl()
         msg = "Wszystkie listy mają metadane." if pl else "All lists already have metadata."
         if deferred:
             msg += (f" Odroczonych (retry_after): {deferred}." if pl else f" Deferred (retry_after): {deferred}.")
@@ -217,7 +219,7 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
         # Sygnatura wymagana przez signal.signal; intentionally unused.
         stop_requested["v"] = True
         if verbose:
-            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            pl = lang.is_pl()
             print("\n[!] Przerwanie: kończę bieżącą paczkę i zapisuję postęp..." if pl else "\n[!] Interrupt: finishing current batch and saving progress...", flush=True)
 
     prev_handler = None
@@ -241,7 +243,7 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
             ok, records = fetch(chunk, token)
             if not ok:
                 # błąd API/rate limit: nie oznaczaj wszystkich jako martwe, po prostu przerwij
-                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                pl = lang.is_pl()
                 print("Błąd API/rate limit — zatrzymuję, postęp zapisany." if pl else "API/rate limit error — stopping, progress saved.")
                 break
             found_keys = set()
@@ -281,7 +283,7 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
             done = min(i + size, total)
             if verbose and (done % 200 < size or done == total):
                 rate = done / max(0.001, time.perf_counter() - started)
-                pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+                pl = lang.is_pl()
                 if pl:
                     print(f"  {done}/{total} list, uzupełniono {updated} ({rate:.0f}/s, ETA {(total - done) / max(0.001, rate) / 60:.1f} min)", flush=True)
                 else:
@@ -312,7 +314,7 @@ def backfill(limit=None, verbose=True, force=False, only_missing=False):
             except Exception:
                 pass
 
-    pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+    pl = lang.is_pl()
     if pl:
         msg = f"Uzupełniono {updated} list. Bez metadanych zostało: {still}."
         if deferred:
@@ -363,7 +365,7 @@ def clean_index(verbose=True):
             json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
         )
     if verbose:
-        pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+        pl = lang.is_pl()
         print(f"index.json: poprawiono {fixed} wpisów." if pl else f"index.json: fixed {fixed} entries.")
     return fixed
 
