@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""core/status.py — stan danych i plan odświeżenia (bez automatyki w tle)."""
+"""What is in the DB, what is stale, what is missing — and what to do next.
+
+This module uses only local files (SQLite + index.json + README dir). It does
+not touch the network, so it works offline.
+"""
 
 import calendar
 import json

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""core/backfill.py — dociąga brakujące metadane awesome list z GitHub API.
+"""core/backfill.py — fetches missing metadata for awesome lists from GitHub API.
 
-Powstało, bo 774 z 950 wpisów w index.json nie miało `stars` ani `language`
-(web dodawał same `owner`/`name`), więc 76% narzędzi miało `source_stars = 0`
-i sortowanie po gwiazdkach nie miało o czym sortować.
+This exists because many index entries lacked `stars`/`language`, which made
+source-star-based sorting unreliable.
 """
 
 import json

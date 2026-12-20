@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""core/api.py — jedno miejsce, w którym program rozmawia z GitHubem.
+"""core/api.py — the single place where the program talks to GitHub.
 
-Dotąd pobieranie wymagało zainstalowanego `gh` i zalogowania. To była
-ostatnia ściana wymagająca ręcznej pracy: ktoś klonuje repo i musi wiedzieć,
-że ma zainstalować GitHub CLI, a potem wpisać `gh auth login`.
+`gh` is optional:
+  1. gh + token      → full limits (5000/h, 30 search requests/min)
+  2. GITHUB_TOKEN    → same via HTTPS
+  3. no credentials  → works, but slower (search 10/min)
 
-Teraz `gh` jest opcjonalne:
-  1. gh + token  → pełne limity (5000/h, 30 zapytań search na minutę)
-  2. sam token z GITHUB_TOKEN → to samo przez HTTPS
-  3. bez niczego  → działa, tylko wolniej (search 10/min), więc wolniej
-Wybór jest automatyczny i wypisywany przy pierwszym uruchomieniu, żeby
-nikt nie zgadywał, dlaczego pobieranie się wlecza.
+The choice is automatic and printed at startup so users know why downloads
+may be slow.
 """
 
 import json

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""core/validator.py — sprawdza czy linki do narzędzi wciąż działają.
+"""core/validator.py — checks whether tool links are still alive.
 
-Dla GitHuba robi to hurtowo przez GraphQL (40 repozytoriów na zapytanie) —
-dlatego walidacja 100k linków to minuty, nie godziny. Poza GitHubem linki
-sprawdzane są opcjonalnie, pojedynczym HEAD-em.
+For GitHub it uses batched GraphQL (40 repos per query), so validating
+large sets takes minutes, not hours. Non-GitHub links are checked
+optionally, one HEAD request at a time.
 """
 
 import json

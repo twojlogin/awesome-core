@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""core/doctor.py — „coś nie działa" w jednym miejscu, z gotowym wyjściem.
+"""core/doctor.py — "something is broken" in one place, with a concrete fix.
 
-Skargi w stylu „nie wiem czemu nie działa" kosztują więcej niż kod, który
-je powoduje. Ten moduł sprawdza środowisko i zwraca listę problemów razem
-z konkretną akcją, więc odpowiedź brzmi „wpisz to", a nie „przeszukaj
-internet". Każdy punkt ma status: ok / warn / fail.
+Each check returns status: ok / warn / fail.
 """
 
 import os

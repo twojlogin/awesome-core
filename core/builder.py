@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""core/builder.py — buduje bazę SQLite z pobranych README."""
+"""core/builder.py — builds the SQLite database from downloaded READMEs."""
 
 import json
 import os

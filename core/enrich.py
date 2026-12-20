@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""core/enrich.py — dociąga metadane repozytoriów *narzędzi* z GitHub API.
+"""core/enrich.py — fetches metadata for *tool* repositories from GitHub API.
 
-To jest źródło prawdziwego języka, gwiazdek i informacji o martwych linkach
-dla narzędzi wskazujących na GitHub. Wynik trafia do tabeli `tool_repo_meta`,
-więc build bazy działa nawet bez internetu — po prostu nie ma wtedy enrichment.
+This provides real language/stars and dead-link detection for tools hosted on
+GitHub. Results are stored in `tool_repo_meta`, so DB builds work offline after
+enrichment has been run.
 """
 
 import json

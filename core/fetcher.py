@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""core/fetcher.py — pobieranie awesome list. Czysty Python, bez shella.
+"""core/fetcher.py — downloads awesome lists. Pure Python, no shell.
 
-Powstał, bo `download.sh` wymagał basha + jq + curl. Na Windowsie (PowerShell)
-to ślepa uliczka: skrypt się nie uruchamia, a użytkownik nie wie dlaczego.
-Teraz ten sam proces działa wszędzie, gdzie działa Python, a `download.sh`
-został cienką nakładką wywołującą ten plik — jedna implementacja, dwa wejścia.
+Replaces `download.sh` (bash + jq + curl), which was a dead end on Windows.
+The same process now works anywhere Python works.
 
-Korzysta z `gh` (GitHub CLI) jako klienta API, bo uwierzytelnianie jest już
-gotowe po `gh auth login` i nie trzeba wymyślać własnego zarządzania tokenem.
-Limity są takie same, jakich pilnuje GitHub: 1000 wyników na zapytanie
-stąd `--wide` łączy kilka zapytań (union).
+Uses `gh` (GitHub CLI) as the API client when available. GitHub search still
+returns at most 1000 results per query, so `--wide` merges multiple queries.
 """
 
 import json
