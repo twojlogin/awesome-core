@@ -38,7 +38,16 @@ class Validator:
     def validate_all(self, limit=None, non_github=False, verbose=True):
         """Uzupełnia brakujące metadane GitHub i (opcjonalnie) sprawdza resztę."""
         started = time.perf_counter()
-        found = enrich.enrich(limit=limit, verbose=verbose)
+        found = 0
+        pending_github = self._github_pending(limit=limit)
+        if pending_github:
+            found = enrich.enrich(limit=limit, verbose=verbose) or 0
+        elif verbose and not non_github:
+            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            print("Wszystkie repozytoria narzędzi mają już metadane." if pl else "All tool repositories already have metadata.")
+        elif verbose and non_github:
+            pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+            print("Metadane narzędzi GitHub są kompletne — sprawdzam linki spoza GitHuba." if pl else "GitHub tool metadata is complete — checking non-GitHub links.")
         checked_non_github = 0
         if non_github:
             checked_non_github = self._validate_non_github(limit=limit, verbose=verbose)
