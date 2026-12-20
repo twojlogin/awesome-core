@@ -862,38 +862,44 @@ def cmd_mcp(args):
 
 def cmd_clones(tools_db, args):
     """Kopie i forki awesome list — i co z tego wynika dla rankingu."""
+    pl = cli_is_pl()
     overlap = _flag_value(args, "--min-overlap")
     threshold = float(overlap) if overlap else 0.8
     report = tools_db.clones_report(
         min_shared=_flag_int(args, "--min-shared", 20) or 20,
         threshold=threshold,
     )
-    print("\nKopie i forki awesome list\n")
-    print(f"  kopie treści (próg {threshold:.0%}): {report['copy_pairs']} par, "
-          f"{report['clone_lists']} list")
+    print("\nKopie i forki awesome list\n" if pl else "\nAwesome list copies and forks\n")
+    print((f"  kopie treści (próg {threshold:.0%}): {report['copy_pairs']} par, {report['clone_lists']} list") if pl else
+          (f"  content copies (threshold {threshold:.0%}): {report['copy_pairs']} pairs, {report['clone_lists']} lists"))
     if threshold < 0.8:
-        print("  (to tylko podgląd — consensus zawsze liczony z progiem 80%)")
-    print(f"  forki repozytoriów:                     {report['fork_pairs']} "
-          f"({report['fork_lists']} list)")
+        print("  (to tylko podgląd — consensus zawsze liczony z progiem 80%)" if pl else "  (preview only — consensus always uses 80% threshold)")
+    print((f"  forki repozytoriów:                     {report['fork_pairs']} ({report['fork_lists']} list)") if pl else
+          (f"  repo forks:                            {report['fork_pairs']} ({report['fork_lists']} lists)"))
     if report["lists_without_parent"]:
-        print(f"  forki bez wskazanego rodzica:          {report['lists_without_parent']}")
+        print((f"  forki bez wskazanego rodzica:          {report['lists_without_parent']}") if pl else
+              (f"  forks without known parent:            {report['lists_without_parent']}"))
 
     if report["copies"]:
-        print("\nKopie treści:")
+        print("\nKopie treści:" if pl else "\nContent copies:")
         for row in report["copies"][:20]:
-            flag = " (ten sam autor)" if row["same_owner"] else ""
-            print(f"  {row['shared']:>5} wspólnych ({row['overlap']:.0%})  "
-                  f"{row['clone']}  →  {row['canonical']}{flag}")
+            flag = (" (ten sam autor)" if row["same_owner"] else "") if pl else (" (same owner)" if row["same_owner"] else "")
+            print((f"  {row['shared']:>5} wspólnych ({row['overlap']:.0%})  {row['clone']}  →  {row['canonical']}{flag}") if pl else
+                  (f"  {row['shared']:>5} shared ({row['overlap']:.0%})  {row['clone']}  →  {row['canonical']}{flag}"))
 
     if report["forks"]:
-        print("\nForki list (rodzic → fork):")
+        print("\nForki list (rodzic → fork):" if pl else "\nList forks (parent → fork):")
         for row in report["forks"][:25]:
-            print(f"  {row['canonical']:<46} → {row['clone']:<44} "
-                  f"{row['tools']} narzędzi")
+            print(f"  {row['canonical']:<46} → {row['clone']:<44} {row['tools']} {'narzędzi' if pl else 'tools'}")
 
-    print("\nCo to zmienia: wzmianki z kopii i forków są w bazie, ale NIE liczą się")
-    print("do zgody kuratorów (lists_count) — inaczej trzy kopie udawałyby trzy opinie.")
-    print("Sprawdź konkretne narzędzie: ./awesome why <nazwa>")
+    if pl:
+        print("\nCo to zmienia: wzmianki z kopii i forków są w bazie, ale NIE liczą się")
+        print("do zgody kuratorów (lists_count) — inaczej trzy kopie udawałyby trzy opinie.")
+        print("Sprawdź konkretne narzędzie: ./awesome why <nazwa>")
+    else:
+        print("\nWhat this means: mentions from copies/forks stay in DB, but do NOT count")
+        print("toward curator consensus (lists_count) — otherwise three copies would fake three opinions.")
+        print("Check a specific tool: ./awesome why <name>")
 
 
 def cmd_status(args=None):
