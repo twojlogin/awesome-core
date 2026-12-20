@@ -173,6 +173,10 @@ def cli_lang(args=None):
     return "en"
 
 
+def cli_is_pl(args=None):
+    return cli_lang(args or sys.argv[1:]) == "pl"
+
+
 def help_text(args=None):
     return HELP_PL if cli_lang(args) == "pl" else HELP_EN
 
@@ -1149,7 +1153,7 @@ def cmd_refresh(args):
 
     # README już są lokalnie? Nie pobieraj ponownie, chyba że user wyraźnie chce.
     readmes = 0
-    pl = os.environ.get("AWESOME_LANG", "").lower().startswith("pl")
+    pl = cli_is_pl()
     readme_dir = BASE_DIR / "offline-db" / "data" / "readmes"
     if readme_dir.exists():
         readmes = sum(1 for _ in readme_dir.glob("*.md"))
@@ -1218,7 +1222,7 @@ def cmd_backfill(limit=None, force=False, only_missing=False, loop=False, sleep_
             backfill.clean_index()
             backfill.backfill(limit=limit, force=force, only_missing=only_missing)
         except KeyboardInterrupt:
-            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            pl = cli_is_pl()
             print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
         if not loop:
@@ -1226,7 +1230,7 @@ def cmd_backfill(limit=None, force=False, only_missing=False, loop=False, sleep_
         try:
             time.sleep(max(0, int(sleep_s)))
         except KeyboardInterrupt:
-            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            pl = cli_is_pl()
             print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
 
@@ -1238,10 +1242,10 @@ def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
         try:
             report = Validator().validate_all(limit=limit, non_github=non_github)
         except KeyboardInterrupt:
-            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            pl = cli_is_pl()
             print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
-        pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+        pl = cli_is_pl()
         mode = ("metadane narzędzi GitHub + linki spoza GitHuba" if non_github else "metadane narzędzi GitHub") if pl else ("GitHub tool metadata + non-GitHub links" if non_github else "GitHub tool metadata")
         print(f"\n{'Tryb' if pl else 'Mode'}: {mode}")
         print((f"Sprawdzono w tym przebiegu: {report['total_checked']}") if pl else (f"Checked in this run: {report['total_checked']}"))
@@ -1258,13 +1262,13 @@ def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
         if not loop:
             break
         if report.get("total_checked", 0) == 0:
-            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            pl = cli_is_pl()
             print("Brak nowych do sprawdzenia. Kończę pętlę." if pl else "Nothing new to check. Stopping loop.")
             break
         try:
             time.sleep(max(0, int(sleep_s)))
         except KeyboardInterrupt:
-            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            pl = cli_is_pl()
             print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
 
