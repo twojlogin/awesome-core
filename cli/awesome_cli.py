@@ -1218,14 +1218,16 @@ def cmd_backfill(limit=None, force=False, only_missing=False, loop=False, sleep_
             backfill.clean_index()
             backfill.backfill(limit=limit, force=force, only_missing=only_missing)
         except KeyboardInterrupt:
-            print("\nPrzerwano pętlę.")
+            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
         if not loop:
             break
         try:
             time.sleep(max(0, int(sleep_s)))
         except KeyboardInterrupt:
-            print("\nPrzerwano pętlę.")
+            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
 
 
@@ -1236,13 +1238,14 @@ def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
         try:
             report = Validator().validate_all(limit=limit, non_github=non_github)
         except KeyboardInterrupt:
-            print("\nPrzerwano pętlę.")
+            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
-        mode = "metadane narzędzi GitHub + linki spoza GitHuba" if non_github else "metadane narzędzi GitHub"
-        print(f"\nTryb: {mode}")
-        print(f"Sprawdzono w tym przebiegu: {report['total_checked']}")
-        print(f"  znalezionych metadanych GitHub: {report['github_found']}")
         pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+        mode = ("metadane narzędzi GitHub + linki spoza GitHuba" if non_github else "metadane narzędzi GitHub") if pl else ("GitHub tool metadata + non-GitHub links" if non_github else "GitHub tool metadata")
+        print(f"\n{'Tryb' if pl else 'Mode'}: {mode}")
+        print((f"Sprawdzono w tym przebiegu: {report['total_checked']}") if pl else (f"Checked in this run: {report['total_checked']}"))
+        print((f"  znalezionych metadanych GitHub: {report['github_found']}") if pl else (f"  GitHub metadata found: {report['github_found']}"))
         if non_github:
             print((f"  sprawdzonych linków spoza GitHuba: {report['non_github_checked']}") if pl else (f"  non-GitHub links checked: {report['non_github_checked']}"))
         print((f"Stan całej bazy ({report['total']:,} narzędzi):") if pl else (f"Whole DB status ({report['total']:,} tools):"))
