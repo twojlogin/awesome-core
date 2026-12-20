@@ -178,7 +178,7 @@ def cli_is_pl(args=None):
 
 
 def help_text(args=None):
-    return HELP_PL if cli_lang(args) == "pl" else HELP_EN
+    return HELP_PL if cli_is_pl(args) else HELP_EN
 
 
 import difflib
@@ -208,7 +208,7 @@ INDEX_FILE = BASE_DIR / "offline-db" / "data" / "index.json"
 
 
 def print_tools(results, limit=20, show_url=True):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     if not results:
         print("Brak wyników." if ui_pl else "No results.")
         return
@@ -244,28 +244,28 @@ def print_tools(results, limit=20, show_url=True):
 
 
 def cmd_langs(db):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print("\nJęzyki narzędzi (top 30):" if ui_pl else "\nTool languages (top 30):")
     for lang, count in db.langs(min_count=5, limit=30):
         print(f"  {count:>7}  {lang}")
 
 
 def cmd_platforms(db):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print("\nPlatformy:" if ui_pl else "\nPlatforms:")
     for name, count in db.platforms(min_count=5, limit=30):
         print(f"  {count:>7}  {name}")
 
 
 def cmd_domains(db):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print("\nDomeny:" if ui_pl else "\nDomains:")
     for name, count in db.domains(min_count=5, limit=30):
         print(f"  {count:>7}  {name}")
 
 
 def cmd_lists(db, n=20):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print(f"\nListy z najwyższą oceną jakości ({n}):" if ui_pl else f"\nHighest-quality lists ({n}):")
     for row in db.best_lists(n=n, min_tools=10):
         label = "narzędzi" if ui_pl else "tools"
@@ -276,7 +276,7 @@ def cmd_lists(db, n=20):
 
 
 def cmd_list(db, repo_name):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     stats = db.get_list_stats(repo_name)
     tools = db.by_source_repo(repo_name, limit=200)
     if not tools:
@@ -291,7 +291,7 @@ def cmd_list(db, repo_name):
 
 
 def cmd_mentions(db, needle):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     tool = db.get_tool_by_url(needle) or db.tool_by_name(needle)
     if not tool:
         print(f"Nie znaleziono narzędzia: {needle}" if ui_pl else f"Tool not found: {needle}")
@@ -313,7 +313,7 @@ def cmd_mentions(db, needle):
 
 
 def cmd_why(db, needle):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     tool = db.get_tool_by_url(needle) or db.tool_by_name(needle)
     if not tool:
         print(f"Nie znaleziono narzędzia: {needle}" if ui_pl else f"Tool not found: {needle}")
@@ -332,19 +332,19 @@ def cmd_why(db, needle):
 
 
 def cmd_underrated(db, limit=20, lang=None, platform=None):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print("\nNiedoceniane (dobra jakość, mało gwiazdek):" if ui_pl else "\nUnderrated (good quality, few stars):")
     print_tools(db.underrated(limit=limit, lang=lang, platform=platform), limit, show_url=False)
 
 
 def cmd_gems(db, limit=20, lang=None):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print("\nUkryte perełki:" if ui_pl else "\nHidden gems:")
     print_tools(db.gems(limit=limit, lang=lang), limit, show_url=False)
 
 
 def cmd_info(db, repo_db, curator, name):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     tool = db.get_tool_by_url(name) or db.tool_by_name(name)
     if not tool:
         print(f"Nie znaleziono narzędzia: {name}" if ui_pl else f"Tool not found: {name}")
@@ -388,7 +388,7 @@ def cmd_info(db, repo_db, curator, name):
 
 
 def cmd_demo(repo_db, tools_db):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print("\n=== Awesome Core — demo offline ===")
     stats = tools_db.stats()
     if not stats["total"]:
@@ -414,7 +414,7 @@ def cmd_demo(repo_db, tools_db):
 
 
 def cmd_repos(db, query):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print(f"\n{'Szukaj list' if ui_pl else 'Search lists'}: {query}")
     results = db.search(query, limit=20)
     print(f"{'Znaleziono' if ui_pl else 'Found'}: {len(results)}\n")
@@ -426,14 +426,14 @@ def cmd_repos(db, query):
 
 
 def cmd_random(db):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     tools = db.random(5)
     print("\nLosowe narzędzia:" if ui_pl else "\nRandom tools:")
     print_tools(tools, 5)
 
 
 def cmd_audit(db, name, online=False):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     repo = db.get_repo(name)
     if not repo and not online:
         print(f"Nie znaleziono listy: {name}" if ui_pl else f"List not found: {name}")
@@ -460,7 +460,7 @@ def cmd_audit(db, name, online=False):
 
 
 def cmd_watch(args):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     if not args or (args[0] != "list" and len(args) < 2):
         print("Użycie: awesome watch add|list|check|remove [owner/repo]" if ui_pl else "Usage: awesome watch add|list|check|remove [owner/repo]")
         return
@@ -496,7 +496,7 @@ def cmd_watch(args):
 
 
 def cmd_stats(repo_db, tools_db, curator):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     stats = tools_db.stats()
     repo_stats = {"total": len(repo_db.repos)}
     curator_stats = curator.get_stats()
@@ -525,7 +525,7 @@ def cmd_top(repo_db, n=10):
 
 
 def cmd_install(curator, tool_name):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     result = curator.install_tool(tool_name)
     if result["status"] == "installed":
         print((f"Zainstalowano: {result['path']}" if ui_pl else f"Installed: {result['path']}"))
@@ -536,7 +536,7 @@ def cmd_install(curator, tool_name):
 
 
 def cmd_uninstall(curator, tool_name):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     result = curator.uninstall_tool(tool_name)
     if result["status"] == "uninstalled":
         print("Odinstalowano." if ui_pl else "Uninstalled.")
@@ -545,7 +545,7 @@ def cmd_uninstall(curator, tool_name):
 
 
 def cmd_installed(curator):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     installed = curator.list_installed()
     if not installed:
         print("\nBrak zainstalowanych narzędzi." if ui_pl else "\nNo installed tools.")
@@ -556,7 +556,7 @@ def cmd_installed(curator):
 
 
 def cmd_collections(curator):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     colls = curator.list_collections()
     if not colls:
         print("\nBrak kolekcji." if ui_pl else "\nNo collections.")
@@ -567,7 +567,7 @@ def cmd_collections(curator):
 
 
 def cmd_collection(curator, name):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     tools = curator.get_collection_tools(name)
     if not tools:
         print((f"\nKolekcja '{name}' nie istnieje lub jest pusta.") if ui_pl else f"\nCollection '{name}' does not exist or is empty.")
@@ -608,7 +608,7 @@ def cmd_web(port=None):
 
     if port is None:
         port = _free_port()
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print(f"{'Uruchamiam Flask na' if ui_pl else 'Starting Flask at'} http://localhost:{port}")
     app.run(debug=False, port=port)
 
@@ -631,7 +631,7 @@ def cmd_tui():
 
 def cmd_fetch(repo_str):
     from core import store
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
 
     if "/" not in repo_str:
         print("Użycie: awesome fetch owner/repo" if ui_pl else "Usage: awesome fetch owner/repo")
@@ -672,7 +672,7 @@ def cmd_topic(topic, sort="stars", wide=True, limit=None):
     prawd do utrzymania.
     """
     from core import fetcher
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
 
     print((f"Pobieram topic: {topic}" + (" (kilka zapytań)" if wide else "")) if ui_pl else (f"Downloading topic: {topic}" + (" (multiple queries)" if wide else "")))
     result = fetcher.download(
@@ -740,7 +740,7 @@ def _limit_from(args, default=20):
         return max(1, int(value))
     except (TypeError, ValueError):
         if value is not None:
-            pl = cli_lang(sys.argv[1:]) == "pl"
+            pl = cli_is_pl()
             print((f"Nie rozumiem '{value}' jako liczby — używam {default}.") if pl else (f"Don't understand '{value}' as a number — using {default}."))
         return default
 
@@ -762,7 +762,7 @@ def cmd_shortlist(tools_db, args):
     """Twoja własna lista: add / rm / list / emit."""
     from core.shortlist import Shortlist
 
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     shortlist = Shortlist(BASE_DIR / "data")
     action = args[0] if args else "list"
     rest = args[1:]
@@ -952,7 +952,7 @@ START_STEPS = _start_steps(True)
 def check_requirements():
     """Zwraca listę problemów (pusta = wszystko OK)."""
     import shutil
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
 
     problems = []
     for tool, hint in REQUIRED_TOOLS:
@@ -966,7 +966,7 @@ def check_requirements():
 def cmd_doctor():
     """"coś nie działa" → jedna komenda z gotową odpowiedzią."""
     from core import doctor
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
 
     print("\nSprawdzam środowisko:\n" if ui_pl else "\nChecking environment:\n")
     points = doctor.run()
@@ -994,7 +994,7 @@ def cmd_start(args):
     from core import store
 
     data_dir = BASE_DIR / "data"
-    pl = cli_lang(sys.argv[1:]) == "pl"
+    pl = cli_is_pl()
     print("Sprawdzam lokalną bazę..." if pl else "Checking local database...", flush=True)
     gotowe = False
     readmes = 0
@@ -1007,7 +1007,7 @@ def cmd_start(args):
         if gotowe:
             readmes = sum(1 for _ in README_DIR.glob("*.md"))
 
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print("=" * 66)
     print(" Awesome Core" if gotowe else (" Awesome Core — pierwsze uruchomienie" if ui_pl else " Awesome Core — first run"))
     print("=" * 66)
@@ -1290,7 +1290,7 @@ def cmd_catalog_audit(args):
     min_tools = _flag_int(args, "--min-tools", 20)
     min_tools = 20 if min_tools is None else max(1, min_tools)
 
-    pl = cli_lang(sys.argv[1:]) == "pl"
+    pl = cli_is_pl()
     lang = "pl" if pl else "en"
     lists = poisoning.scan_lists(conn, min_tools=min_tools, limit=limit)
     print((f"\nListy z >= {min_tools} narzędziami, które warto obejrzeć (sprawdziłem {len(lists)}):\n") if pl else
@@ -1370,7 +1370,7 @@ def cmd_selfcheck(tools_db):
 
     first, in_top, misses = selfcheck.run(tools_db)
     total = len(selfcheck.KNOWN_TOOLS)
-    pl = cli_lang(sys.argv[1:]) == "pl"
+    pl = cli_is_pl()
     print((f"\nSprawdzam {total} znanych narzędzi (nazwa → repozytorium):") if pl else (f"\nChecking {total} known tools (name → repository):"))
     print((f"  właściwe repo na pozycji #1: {first}/{total}") if pl else (f"  correct repo at #1: {first}/{total}"))
     print((f"  właściwe repo w top 3:        {in_top}/{total}") if pl else (f"  correct repo in top 3: {in_top}/{total}"))
@@ -1409,7 +1409,7 @@ def cmd_untrusted(args=None):
         reason = _flag(args, "--reason") or "reviewed manually"
         digest = _flag(args, "--hash")
         if not (url and rule_id):
-            ui_pl = cli_lang(sys.argv[1:]) == "pl"
+            ui_pl = cli_is_pl()
             print("Użycie: awesome untrusted --mark-reviewed --url <url_norm> --rule <rule_id> [--field name|description] [--hash <content_hash>] [--reason \"...\"]" if ui_pl else "Usage: awesome untrusted --mark-reviewed --url <url_norm> --rule <rule_id> [--field name|description] [--hash <content_hash>] [--reason \"...\"]")
             return
         if not digest:
@@ -1418,7 +1418,7 @@ def cmd_untrusted(args=None):
             conn.close()
             match = next((h for h in hits if h["url"] == url and h["field"] == field and rule_id in h["rule_ids"]), None)
             if not match:
-                ui_pl = cli_lang(sys.argv[1:]) == "pl"
+                ui_pl = cli_is_pl()
                 print("Nie znaleziono pasującego trafienia (sprawdź --url/--field/--rule)." if ui_pl else "No matching finding (check --url/--field/--rule).")
                 return
             digest = match["content_hash"]
@@ -1431,7 +1431,7 @@ def cmd_untrusted(args=None):
     conn.close()
     open_hits = [h for h in hits if h.get("status") != "reviewed_false_positive"]
     reviewed_hits = [h for h in hits if h.get("status") == "reviewed_false_positive"]
-    pl = cli_lang(sys.argv[1:]) == "pl"
+    pl = cli_is_pl()
     print((f"\nSkan {tools:,} narzędzi pod kątem prompt injection") if pl else (f"\nScanned {tools:,} tools for prompt injection"))
     if not hits:
         print("  Czysto: nic nie wygląda na polecenia dla modelu." if pl else "  Clean: nothing looks like instructions for the model.")
@@ -1454,7 +1454,7 @@ def cmd_untrusted(args=None):
         else:
             path.write_text(json.dumps({"scanned": tools, "open": len(open_hits), "reviewed": len(reviewed_hits), "hits": rows}, ensure_ascii=False, indent=2),
                             encoding="utf-8")
-        pl = cli_lang(sys.argv[1:]) == "pl"
+        pl = cli_is_pl()
         print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
 
 
@@ -1507,7 +1507,7 @@ def cmd_leaks(args=None):
     if scan_repo_flag and not repo_path:
         repo_path = str(BASE_DIR)
 
-    pl = cli_lang(sys.argv[1:]) == "pl"
+    pl = cli_is_pl()
     hits = []
     if scan_db:
         conn = store.connect(read_only=True)
@@ -1562,12 +1562,12 @@ def cmd_export(fmt, out=None, limit=None):
         count = store.export_csv(conn, path, limit)
     else:
         count = store.export_json(conn, path, limit)
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     print((f"Zapisano {count} pozycji do {path}") if ui_pl else (f"Saved {count} items to {path}"))
 
 
 def cmd_check(curator):
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    ui_pl = cli_is_pl()
     installed = curator.list_installed()
     if not installed:
         print("Brak zainstalowanych narzędzi." if ui_pl else "No installed tools.")
