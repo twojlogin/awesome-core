@@ -1606,10 +1606,10 @@ def require_database(base_dir, quiet=False):
     db_file = Path(base_dir) / "data" / "awesome.db"
     if not db_file.exists():
         if not quiet:
-            print("\nNie ma jeszcze bazy. Zbuduj ją jednym poleceniem:")
+            pl = cli_is_pl()
+            print("\nNie ma jeszcze bazy. Zbuduj ją jednym poleceniem:" if pl else "\nNo database yet. Build it with one command:")
             print("  ./awesome start")
-            print("\n(Pobiera awesome listy z GitHuba i buduje indeks. "
-                  "10–25 min.)")
+            print("\n(Pobiera awesome listy z GitHuba i buduje indeks. 10–25 min.)" if pl else "\n(Downloads awesome lists from GitHub and builds the index. 10–25 min.)")
         raise SystemExit(1)
     from core import store
 
@@ -1620,9 +1620,10 @@ def require_database(base_dir, quiet=False):
         count = 0
     if count == 0:
         if not quiet:
-            print("\nBaza jest pusta — build nic z niej nie wyciągnął.")
-            print("  ./awesome build      # przebuduj z pobranych README")
-            print("  ./awesome status     # co dokładnie brakuje")
+            pl = cli_is_pl()
+            print("\nBaza jest pusta — build nic z niej nie wyciągnął." if pl else "\nDatabase is empty — build produced no data.")
+            print("  ./awesome build      # przebuduj z pobranych README" if pl else "  ./awesome build      # rebuild from downloaded READMEs")
+            print("  ./awesome status     # co dokładnie brakuje" if pl else "  ./awesome status     # what's missing")
         raise SystemExit(1)
 
 
@@ -1748,7 +1749,7 @@ def main():
         cmd_gems(tools_db, limit=_limit_from(args, 20), lang=_flag(args, "--lang"))
     elif cmd in {"consensus", "top", "zgoda"}:
         tools_db, _, _ = dbs()
-        print("\nNajwiększa zgoda kuratorów (niezależne listy):")
+        print("\nNajwiększa zgoda kuratorów (niezależne listy):" if cli_is_pl() else "\nHighest curator consensus (independent lists):")
         print_tools(tools_db.top_consensus(limit=_limit_from(args, 20)),
                     _limit_from(args, 20), show_url=False)
     elif cmd == "info" and args:
@@ -1876,7 +1877,8 @@ def main():
             # Komenda jest, ale bez argumentu. Dawniej to wyglądało jak
             # "nieznana komenda", bo gałąź dispatchera wymagała argumentów.
             if lang == "pl":
-                print(f"`awesome {cmd}` potrzebuje argumentu — np. nazwy narzędzia albo zapytania.")
+                pl = cli_is_pl()
+                print((f"`awesome {cmd}` potrzebuje argumentu — np. nazwy narzędzia albo zapytania.") if pl else (f"`awesome {cmd}` needs an argument — e.g. a tool name or query."))
                 print("Wszystkie komendy: ./awesome help --lang pl")
             else:
                 print(f"`awesome {cmd}` requires an argument — e.g. a tool name or query.")
