@@ -1286,28 +1286,30 @@ def cmd_catalog_audit(args):
     min_tools = _flag_int(args, "--min-tools", 20)
     min_tools = 20 if min_tools is None else max(1, min_tools)
 
+    pl = cli_lang(sys.argv[1:]) == "pl"
+    lang = "pl" if pl else "en"
     lists = poisoning.scan_lists(conn, min_tools=min_tools, limit=limit)
-    print(f"\nListy z >= {min_tools} narzędziami, które warto obejrzeć "
-          f"(sprawdziłem {len(lists)}):\n")
+    print((f"\nListy z >= {min_tools} narzędziami, które warto obejrzeć (sprawdziłem {len(lists)}):\n") if pl else
+          (f"\nLists with >= {min_tools} tools worth reviewing (checked {len(lists)}):\n"))
     if not lists:
-        print("  Nic nie wygląda na rozrzucanie linków.")
+        print("  Nic nie wygląda na rozrzucanie linków." if pl else "  Nothing looks like link dumping.")
     for item in lists:
-        print(f"  {item['full_name']}  ({item['tools']} narzędzi, ★{item['stars']})")
+        print(f"  {item['full_name']}  ({item['tools']} {'narzędzi' if pl else 'tools'}, ★{item['stars']})")
         for warning in item["attention"]:
             print(f"      ⚠ {warning}")
         for note in item["info"]:
             print(f"      · {note}")
 
     risky = poisoning.scan_tools(conn, limit=10)
-    print(f"\nLinki wyglądające jak podszywanie domen ({len(risky)}):\n")
+    print((f"\nLinki wyglądające jak podszywanie domen ({len(risky)}):\n") if pl else (f"\nLinks that look like domain spoofing ({len(risky)}):\n"))
     if not risky:
-        print("  Brak.")
+        print("  Brak." if pl else "  None.")
     for item in risky:
         print(f"  {item['url']}")
-        print(f"      {', '.join(item['flags'])} — z listy {item['source_repo']}")
+        print(f"      {', '.join(item['flags'])} — {'z listy' if pl else 'from list'} {item['source_repo']}")
 
-    print("\nTo są wskazówki do ręcznego sprawdzenia, nie werdykt bezpieczeństwa.")
-    print("Żaden skaner nie gwarantuje, że czegoś nie przepuści.")
+    print("\nTo są wskazówki do ręcznego sprawdzenia, nie werdykt bezpieczeństwa." if pl else "\nThese are hints for manual review, not a security verdict.")
+    print("Żaden skaner nie gwarantuje, że czegoś nie przepuści." if pl else "No scanner guarantees it won't miss something.")
 
     if out:
         path = Path(out)
