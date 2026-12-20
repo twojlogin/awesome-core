@@ -1425,11 +1425,12 @@ def cmd_untrusted(args=None):
     conn.close()
     open_hits = [h for h in hits if h.get("status") != "reviewed_false_positive"]
     reviewed_hits = [h for h in hits if h.get("status") == "reviewed_false_positive"]
-    print(f"\nSkan {tools:,} narzędzi pod kątem prompt injection")
+    pl = cli_lang(sys.argv[1:]) == "pl"
+    print((f"\nSkan {tools:,} narzędzi pod kątem prompt injection") if pl else (f"\nScanned {tools:,} tools for prompt injection"))
     if not hits:
-        print("  Czysto: nic nie wygląda na polecenia dla modelu.")
+        print("  Czysto: nic nie wygląda na polecenia dla modelu." if pl else "  Clean: nothing looks like instructions for the model.")
     else:
-        print(f"  Podejrzane: {len(open_hits)} otwarte, {len(reviewed_hits)} oznaczone jako false positive")
+        print((f"  Podejrzane: {len(open_hits)} otwarte, {len(reviewed_hits)} oznaczone jako false positive") if pl else (f"  Suspicious: {len(open_hits)} open, {len(reviewed_hits)} marked as false positive"))
         for hit in open_hits[:25]:
             print(f"  - {hit['name'][:38]:38} {hit['field']:11} {', '.join(hit['findings'])}")
             print(f"      {hit['url']}")
