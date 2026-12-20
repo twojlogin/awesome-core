@@ -736,7 +736,8 @@ def _limit_from(args, default=20):
         return max(1, int(value))
     except (TypeError, ValueError):
         if value is not None:
-            print(f"Nie rozumiem '{value}' jako liczby — używam {default}.")
+            pl = cli_lang(sys.argv[1:]) == "pl"
+            print((f"Nie rozumiem '{value}' jako liczby — używam {default}.") if pl else (f"Don't understand '{value}' as a number — using {default}."))
         return default
 
 
@@ -989,7 +990,8 @@ def cmd_start(args):
     from core import store
 
     data_dir = BASE_DIR / "data"
-    print("Sprawdzam lokalną bazę...", flush=True)
+    pl = cli_lang(sys.argv[1:]) == "pl"
+    print("Sprawdzam lokalną bazę..." if pl else "Checking local database...", flush=True)
     gotowe = False
     readmes = 0
     if store.db_ready(data_dir):

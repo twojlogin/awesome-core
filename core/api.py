@@ -102,8 +102,8 @@ def _request(url, headers, timeout=60, retries=3):
                 wait = 60
                 if remaining == "0" and reset and reset.isdigit():
                     wait = max(10, min(900, int(reset) - int(time.time()) + 5))
-                print(f"    Limit GitHuba — czekam {wait}s "
-                      f"(próba {attempt}/{retries})", flush=True)
+                pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                print((f"    Limit GitHuba — czekam {wait}s (próba {attempt}/{retries})" if pl else f"    GitHub rate limit — waiting {wait}s (attempt {attempt}/{retries})"), flush=True)
                 time.sleep(wait)
                 continue
             if exc.code == 422 and attempt >= retries:
@@ -113,7 +113,8 @@ def _request(url, headers, timeout=60, retries=3):
             time.sleep(2 * attempt)
         except (urllib.error.URLError, TimeoutError, OSError, ValueError):
             if attempt == retries:
-                print("    Nie udało się połączyć z api.github.com", flush=True)
+                pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                print("    Nie udało się połączyć z api.github.com" if pl else "    Could not connect to api.github.com", flush=True)
                 return None
             time.sleep(2 * attempt)
     return None
@@ -142,11 +143,12 @@ def get_json(path, params=None, retries=3):
             err = done.stderr.replace("\n", " ")
             if "rate limit" in err.lower():
                 wait = 120
-                print(f"    Limit GitHuba — czekam {wait}s "
-                      f"(próba {attempt}/{retries})", flush=True)
+                pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+                print((f"    Limit GitHuba — czekam {wait}s (próba {attempt}/{retries})" if pl else f"    GitHub rate limit — waiting {wait}s (attempt {attempt}/{retries})"), flush=True)
                 time.sleep(wait)
                 continue
-            print(f"    Nieudana próba {attempt}/{retries}: {err[:90]}", flush=True)
+            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            print((f"    Nieudana próba {attempt}/{retries}: {err[:90]}") if pl else (f"    Failed attempt {attempt}/{retries}: {err[:90]}"), flush=True)
             time.sleep(3 * attempt)
         return None
 
