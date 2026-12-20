@@ -1359,18 +1359,24 @@ def cmd_selfcheck(tools_db):
 
     first, in_top, misses = selfcheck.run(tools_db)
     total = len(selfcheck.KNOWN_TOOLS)
-    print(f"\nSprawdzam {total} znanych narzędzi (nazwa → repozytorium):")
-    print(f"  właściwe repo na pozycji #1: {first}/{total}")
-    print(f"  właściwe repo w top 3:        {in_top}/{total}")
+    pl = cli_lang(sys.argv[1:]) == "pl"
+    print((f"\nSprawdzam {total} znanych narzędzi (nazwa → repozytorium):") if pl else (f"\nChecking {total} known tools (name → repository):"))
+    print((f"  właściwe repo na pozycji #1: {first}/{total}") if pl else (f"  correct repo at #1: {first}/{total}"))
+    print((f"  właściwe repo w top 3:        {in_top}/{total}") if pl else (f"  correct repo in top 3: {in_top}/{total}"))
     if misses:
-        print("\n  Nie na #1:")
+        print("\n  Nie na #1:" if pl else "\n  Not at #1:")
         for miss in misses:
-            where = "jest w top 3" if miss["in_top"] else "poza top 3"
+            where = ("jest w top 3" if miss["in_top"] else "poza top 3") if pl else ("in top 3" if miss["in_top"] else "outside top 3")
             print(f"    {miss['query']:12} → {miss['got'][:44]:44} ({where})")
-        print("\n  Przyczyna jest znana i nie jest przypadkowa: ranking czyta to, co")
-        print("  autor napisał — nazwę, opis, gwiazdki, tematy. Repozytorium")
-        print("  fanowskie, które powtarza nazwę narzędzia w opisie, potrafi")
-        print("  wyprzedzić oryginał. Kodu program nie czyta.")
+        if pl:
+            print("\n  Przyczyna jest znana i nie jest przypadkowa: ranking czyta to, co")
+            print("  autor napisał — nazwę, opis, gwiazdki, tematy. Repozytorium")
+            print("  fanowskie, które powtarza nazwę narzędzia w opisie, potrafi")
+            print("  wyprzedzić oryginał. Kodu program nie czyta.")
+        else:
+            print("\n  The cause is known and not random: ranking reads what the author wrote —")
+            print("  name, description, stars, topics. A fan repo repeating the tool name")
+            print("  in its description can outrank the original. The code is not read.")
     return 0
 
 
@@ -1489,37 +1495,38 @@ def cmd_leaks(args=None):
     if scan_repo_flag and not repo_path:
         repo_path = str(BASE_DIR)
 
+    pl = cli_lang(sys.argv[1:]) == "pl"
     hits = []
     if scan_db:
         conn = store.connect(read_only=True)
         tools, hits = leaks.scan(conn, extra=extra_patterns)
         conn.close()
-        print(f"\nSkan bazy: {tools:,} narzędzi pod kątem możliwych wycieków sekretów")
+        print((f"\nSkan bazy: {tools:,} narzędzi pod kątem możliwych wycieków sekretów") if pl else (f"\nDB scan: {tools:,} tools checked for possible secret leaks"))
     else:
-        print("\nSkan wycieków (bez bazy narzędzi)")
+        print("\nSkan wycieków (bez bazy narzędzi)" if pl else "\nLeak scan (without tool DB)")
 
     if scan_readmes_flag:
         files, r_hits = leaks.scan_readmes(readmes_path, extra=extra_patterns)
-        print(f"Skan README: {files} plików ({readmes_path})")
+        print((f"Skan README: {files} plików ({readmes_path})") if pl else (f"README scan: {files} files ({readmes_path})"))
         hits = list(hits) + list(r_hits)
 
     if scan_repo_flag:
         files, r_hits = leaks.scan_repo(repo_path, extra=extra_patterns)
-        print(f"Skan repo: {files} plików śledzonych ({repo_path})")
+        print((f"Skan repo: {files} plików śledzonych ({repo_path})") if pl else (f"Repo scan: {files} tracked files ({repo_path})"))
         hits = list(hits) + list(r_hits)
 
     if not hits:
-        print("  Czysto: nie znaleziono znanych formatów tokenów/kluczy.")
-        print("  (to heurystyki — brak trafień nie gwarantuje braku wycieków)")
+        print("  Czysto: nie znaleziono znanych formatów tokenów/kluczy." if pl else "  Clean: no known token/key formats found.")
+        print("  (to heurystyki — brak trafień nie gwarantuje braku wycieków)" if pl else "  (heuristics only — no hits does not guarantee no leaks)")
     else:
-        print(f"  Podejrzane trafienia: {len(hits)} (wymaga ręcznej weryfikacji)")
-        print("  Sekrety w raporcie są maskowane; nic nie jest wysyłane automatycznie.")
+        print((f"  Podejrzane trafienia: {len(hits)} (wymaga ręcznej weryfikacji)") if pl else (f"  Suspicious hits: {len(hits)} (manual review required)"))
+        print("  Sekrety w raporcie są maskowane; nic nie jest wysyłane automatycznie." if pl else "  Secrets are masked in the report; nothing is sent automatically.")
         for hit in hits[:40]:
             where = hit["source"] or hit["url"] or "-"
             print(f"  - {hit['name'][:34]:34} [{hit['kind']}] {hit['field']}")
-            print(f"      {where}  próbka: {hit['sample']}")
+            print(f"      {where}  {'próbka' if pl else 'sample'}: {hit['sample']}")
         if len(hits) > 40:
-            print(f"  ... i {len(hits) - 40} kolejnych")
+            print((f"  ... i {len(hits) - 40} kolejnych") if pl else (f"  ... and {len(hits) - 40} more"))
 
     if out:
         path = Path(out)
