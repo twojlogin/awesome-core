@@ -927,11 +927,21 @@ REQUIRED_TOOLS = [
 ]
 
 
-START_STEPS = [
-    ("download", "Pobieram awesome listy z GitHuba", "5–15 min (jeśli już masz, szybciej)"),
-    ("build", "Buduję bazę z pobranych plików", "ok. 2 min"),
-    ("backfill", "Uzupełniam gwiazdki i języki list", "ok. 1 min"),
-]
+def _start_steps(pl=True):
+    if pl:
+        return [
+            ("download", "Pobieram awesome listy z GitHuba", "5–15 min (jeśli już masz, szybciej)"),
+            ("build", "Buduję bazę z pobranych plików", "ok. 2 min"),
+            ("backfill", "Uzupełniam gwiazdki i języki list", "ok. 1 min"),
+        ]
+    return [
+        ("download", "Downloading awesome lists from GitHub", "5–15 min (faster if you already have them)"),
+        ("build", "Building database from downloaded files", "~2 min"),
+        ("backfill", "Filling list stars and languages", "~1 min"),
+    ]
+
+
+START_STEPS = _start_steps(True)
 
 
 def check_requirements():
@@ -991,38 +1001,45 @@ def cmd_start(args):
         if gotowe:
             readmes = sum(1 for _ in README_DIR.glob("*.md"))
 
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     print("=" * 66)
-    print(" Awesome Core" if gotowe else " Awesome Core — pierwsze uruchomienie")
+    print(" Awesome Core" if gotowe else (" Awesome Core — pierwsze uruchomienie" if ui_pl else " Awesome Core — first run"))
     print("=" * 66)
 
     problems = check_requirements()
     if problems:
-        print("\nNie mogę jeszcze zacząć, bo brakuje kilku rzeczy:\n")
+        print("\nNie mogę jeszcze zacząć, bo brakuje kilku rzeczy:\n" if ui_pl else "\nCan't start yet, some things are missing:\n")
         for problem in problems:
             print(f"  ✗ {problem}")
-        print("\nNa Linuksie zwykle wystarczy:")
-        print("  sudo apt install python3           # albo: sudo dnf install python3")
-        print("  gh auth login                      # logowanie do GitHuba")
-        print("\nSprawdź potem: gh --version")
-        print("Nie potrzebujesz jq ani curl — pobieranie jest w Pythonie.")
+        if ui_pl:
+            print("\nNa Linuksie zwykle wystarczy:")
+            print("  sudo apt install python3           # albo: sudo dnf install python3")
+            print("  gh auth login                      # logowanie do GitHuba")
+            print("\nSprawdź potem: gh --version")
+            print("Nie potrzebujesz jq ani curl — pobieranie jest w Pythonie.")
+        else:
+            print("\nOn Linux this is usually enough:")
+            print("  sudo apt install python3           # or: sudo dnf install python3")
+            print("  gh auth login                      # GitHub login")
+            print("\nThen check: gh --version")
+            print("You don't need jq or curl — downloads are done in Python.")
         return 1
 
     # Baza gotowa = nie ciągniemy list od nowa. „start" ma włączać narzędzie,
     # a nie przebudowywać katalog przy każdym kliknięciu. Odświeżanie to
     # osobna komenda: ./awesome refresh.
-    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     if gotowe and "--full" not in args and "--rebuild" not in args:
         print("\nBaza już gotowa. Pomijam pobieranie i build." if ui_pl else "\nDatabase is already ready. Skipping download and build.")
         print("Odświeżyć dane: ./awesome download && ./awesome build" if ui_pl else "Refresh data: ./awesome download && ./awesome build")
 
-    steps = list(START_STEPS) if not gotowe or "--rebuild" in args else []
+    steps = list(_start_steps(ui_pl)) if not gotowe or "--rebuild" in args else []
     if "--full" in args:
-        steps.append(("enrich", "Pobieram metadane repozytoriów narzędzi",
+        steps.append(("enrich", "Pobieram metadane repozytoriów narzędzi" if ui_pl else "Fetching tool repository metadata",
                       "30–60 min"))
-        steps.append(("build", "Przebudowuję bazę z nowymi gwiazdkami", "~2 min"))
+        steps.append(("build", "Przebudowuję bazę z nowymi gwiazdkami" if ui_pl else "Rebuilding database with new stars", "~2 min" if ui_pl else "~2 min"))
     elif readmes and not gotowe:
-        print("\n(Podpowiedź: ./awesome start --full zrobi też metadane "
-              "narzędzi, ale to 30–60 min.)")
+        print(("\n(Podpowiedź: ./awesome start --full zrobi też metadane narzędzi, ale to 30–60 min.)") if ui_pl else
+              ("\n(Hint: ./awesome start --full also fetches tool metadata, but it takes 30–60 min.)"))
     if "--skip-download" in args:
         steps = [step for step in steps if step[0] != "download"]
         print((f"\nPominam pobieranie (masz już {readmes} plików README lokalnie).") if ui_pl else (f"\nSkipping download (you already have {readmes} local README files)."))
@@ -1037,7 +1054,7 @@ def cmd_start(args):
 
     for index, (key, label, how_long) in enumerate(steps, 1):
         print("-" * 66)
-        print(f"KROK {index}/{len(steps)}: {label}")
+        print((f"KROK {index}/{len(steps)}: {label}") if ui_pl else (f"STEP {index}/{len(steps)}: {label}"))
         print("-" * 66)
         started = time.perf_counter()
         if key == "download":
@@ -1049,10 +1066,10 @@ def cmd_start(args):
             cmd_backfill()
         elif key == "enrich":
             cmd_enrich(None)
-        print(f"\n[✓] Krok {index} skończony w {time.perf_counter() - started:.0f}s\n")
+        print((f"\n[✓] Krok {index} skończony w {time.perf_counter() - started:.0f}s\n") if ui_pl else (f"\n[✓] Step {index} finished in {time.perf_counter() - started:.0f}s\n"))
 
     print("=" * 66)
-    print(" Gotowe. Baza jest zbudowana.")
+    print(" Gotowe. Baza jest zbudowana." if ui_pl else " Done. Database is built.")
     print("=" * 66)
     for line in status_mod.render(status_mod.collect(BASE_DIR / "data"))[1:8]:
         print(line)
@@ -1062,22 +1079,33 @@ def cmd_start(args):
     from core import api
 
     if "--full" in args:
-        print("\nMetadane narzędzi: pobrane (prawdziwe gwiazdki i języki).")
+        print("\nMetadane narzędzi: pobrane (prawdziwe gwiazdki i języki)." if ui_pl else "\nTool metadata: fetched (real stars and languages).")
     else:
-        print("\nMetadane narzędzi: NIE pobrane. Ranking i tak działa — opiera się")
-        print("na zgodzie kuratorów — ale gwiazdka przy narzędziu to na razie "
-              "szacunek")
-        print("z listy, nie liczba z repozytorium.")
-        if not api.token():
-            print("\nPobranie ich wymaga zalogowania do GitHuba:")
-            print("  gh auth login                  # albo: GITHUB_TOKEN=... ./awesome enrich")
+        if ui_pl:
+            print("\nMetadane narzędzi: NIE pobrane. Ranking i tak działa — opiera się")
+            print("na zgodzie kuratorów — ale gwiazdka przy narzędziu to na razie szacunek")
+            print("z listy, nie liczba z repozytorium.")
         else:
-            print("\nJak je dociągnąć (30–60 min, Ctrl+C jest bezpieczny,")
-            print("dokończenie jedzie od miejsca przerwania):")
-            print("  ./awesome enrich && ./awesome build")
-        print("Albo wszystko naraz od nowa: ./awesome start --full")
+            print("\nTool metadata: NOT fetched. Ranking still works — it uses curator consensus —")
+            print("but a tool star count is currently an estimate from lists, not the repo's real count.")
+        if not api.token():
+            if ui_pl:
+                print("\nPobranie ich wymaga zalogowania do GitHuba:")
+                print("  gh auth login                  # albo: GITHUB_TOKEN=... ./awesome enrich")
+            else:
+                print("\nFetching it requires GitHub login:")
+                print("  gh auth login                  # or: GITHUB_TOKEN=... ./awesome enrich")
+        else:
+            if ui_pl:
+                print("\nJak je dociągnąć (30–60 min, Ctrl+C jest bezpieczny,")
+                print("dokończenie jedzie od miejsca przerwania):")
+                print("  ./awesome enrich && ./awesome build")
+            else:
+                print("\nHow to fetch it (30–60 min, Ctrl+C is safe, resumes where it stopped):")
+                print("  ./awesome enrich && ./awesome build")
+        print("Albo wszystko naraz od nowa: ./awesome start --full" if ui_pl else "Or do everything at once: ./awesome start --full")
 
-    print("\nUruchamiam interfejs. Ctrl+C zamyka.\n")
+    print("\nUruchamiam interfejs. Ctrl+C zamyka.\n" if ui_pl else "\nStarting the UI. Ctrl+C to exit.\n")
     return cmd_web(None)
 
 
@@ -1212,24 +1240,27 @@ def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
         print(f"\nTryb: {mode}")
         print(f"Sprawdzono w tym przebiegu: {report['total_checked']}")
         print(f"  znalezionych metadanych GitHub: {report['github_found']}")
+        pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
         if non_github:
-            print(f"  sprawdzonych linków spoza GitHuba: {report['non_github_checked']}")
-        print(f"Stan całej bazy ({report['total']:,} narzędzi):")
-        print(f"  żywych {report['alive']:,} · martwych {report['dead']:,} · "
-              f"jeszcze nie sprawdzonych {report['unknown']:,}")
+            print((f"  sprawdzonych linków spoza GitHuba: {report['non_github_checked']}") if pl else (f"  non-GitHub links checked: {report['non_github_checked']}"))
+        print((f"Stan całej bazy ({report['total']:,} narzędzi):") if pl else (f"Whole DB status ({report['total']:,} tools):"))
+        print((f"  żywych {report['alive']:,} · martwych {report['dead']:,} · jeszcze nie sprawdzonych {report['unknown']:,}") if pl else
+              (f"  alive {report['alive']:,} · dead {report['dead']:,} · not checked yet {report['unknown']:,}"))
         if not non_github and report.get("unknown", 0):
-            print("  Uwaga: ten tryb nie sprawdza linków spoza GitHuba.")
-            print("  Dla backlogu spoza GitHuba: ./awesome validate --non-github --limit 200 --loop --sleep 1")
-        print(f"  czas: {report['seconds']}s")
+            print("  Uwaga: ten tryb nie sprawdza linków spoza GitHuba." if pl else "  Note: this mode does not check non-GitHub links.")
+            print("  Dla backlogu spoza GitHuba: ./awesome validate --non-github --limit 200 --loop --sleep 1" if pl else "  For non-GitHub backlog: ./awesome validate --non-github --limit 200 --loop --sleep 1")
+        print((f"  czas: {report['seconds']}s") if pl else (f"  time: {report['seconds']}s"))
         if not loop:
             break
         if report.get("total_checked", 0) == 0:
-            print("Brak nowych do sprawdzenia. Kończę pętlę.")
+            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            print("Brak nowych do sprawdzenia. Kończę pętlę." if pl else "Nothing new to check. Stopping loop.")
             break
         try:
             time.sleep(max(0, int(sleep_s)))
         except KeyboardInterrupt:
-            print("\nPrzerwano pętlę.")
+            pl = os.environ.get('AWESOME_LANG','').lower().startswith('pl')
+            print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
             break
 
 
@@ -1290,7 +1321,7 @@ def cmd_catalog_audit(args):
                     fh.write(json.dumps({"category": "risky-link", **item}, ensure_ascii=False) + "\n")
         else:
             path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"Zapisano raport: {path}")
+        print(f"{'Zapisano raport' if lang=='pl' else 'Saved report'}: {path}")
     conn.close()
 
 
@@ -1361,7 +1392,8 @@ def cmd_untrusted(args=None):
         reason = _flag(args, "--reason") or "reviewed manually"
         digest = _flag(args, "--hash")
         if not (url and rule_id):
-            print("Użycie: awesome untrusted --mark-reviewed --url <url_norm> --rule <rule_id> [--field name|description] [--hash <content_hash>] [--reason \"...\"]")
+            ui_pl = cli_lang(sys.argv[1:]) == "pl"
+            print("Użycie: awesome untrusted --mark-reviewed --url <url_norm> --rule <rule_id> [--field name|description] [--hash <content_hash>] [--reason \"...\"]" if ui_pl else "Usage: awesome untrusted --mark-reviewed --url <url_norm> --rule <rule_id> [--field name|description] [--hash <content_hash>] [--reason \"...\"]")
             return
         if not digest:
             conn = store.connect(read_only=True)
@@ -1369,11 +1401,12 @@ def cmd_untrusted(args=None):
             conn.close()
             match = next((h for h in hits if h["url"] == url and h["field"] == field and rule_id in h["rule_ids"]), None)
             if not match:
-                print("Nie znaleziono pasującego trafienia (sprawdź --url/--field/--rule).")
+                ui_pl = cli_lang(sys.argv[1:]) == "pl"
+                print("Nie znaleziono pasującego trafienia (sprawdź --url/--field/--rule)." if ui_pl else "No matching finding (check --url/--field/--rule).")
                 return
             digest = match["content_hash"]
         entry = untrusted.add_override(url, field, rule_id, digest, reason, data_dir=data_dir)
-        print(f"Zapisano wyjątek: {entry['url_norm']} {entry['field']} {entry['rule_id']} {entry['content_hash']}")
+        print(f"{'Zapisano wyjątek' if cli_lang(sys.argv[1:])=='pl' else 'Saved override'}: {entry['url_norm']} {entry['field']} {entry['rule_id']} {entry['content_hash']}")
         return
 
     conn = store.connect(read_only=True)
@@ -1403,7 +1436,8 @@ def cmd_untrusted(args=None):
         else:
             path.write_text(json.dumps({"scanned": tools, "open": len(open_hits), "reviewed": len(reviewed_hits), "hits": rows}, ensure_ascii=False, indent=2),
                             encoding="utf-8")
-        print(f"  Zapisano raport: {path}")
+        pl = cli_lang(sys.argv[1:]) == "pl"
+        print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
 
 
 def cmd_leaks(args=None):
@@ -1509,13 +1543,15 @@ def cmd_export(fmt, out=None, limit=None):
         count = store.export_csv(conn, path, limit)
     else:
         count = store.export_json(conn, path, limit)
-    print(f"Zapisano {count} pozycji do {path}")
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
+    print((f"Zapisano {count} pozycji do {path}") if ui_pl else (f"Saved {count} items to {path}"))
 
 
 def cmd_check(curator):
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     installed = curator.list_installed()
     if not installed:
-        print("Brak zainstalowanych narzędzi.")
+        print("Brak zainstalowanych narzędzi." if ui_pl else "No installed tools.")
         return
     for name, info in installed.items():
         path = Path(info["path"])
