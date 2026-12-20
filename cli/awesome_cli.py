@@ -937,37 +937,38 @@ START_STEPS = [
 def check_requirements():
     """Zwraca listę problemów (pusta = wszystko OK)."""
     import shutil
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
 
     problems = []
     for tool, hint in REQUIRED_TOOLS:
         if not shutil.which(tool):
-            problems.append(f"brakuje '{tool}' — {hint}")
+            problems.append((f"brakuje '{tool}' — {hint}") if ui_pl else (f"missing '{tool}' — {hint}"))
     if not shutil.which("python3") or sys.version_info < (3, 8):
-        problems.append("za stary Python — potrzebne 3.8 lub nowsze")
+        problems.append("za stary Python — potrzebne 3.8 lub nowsze" if ui_pl else "Python too old — 3.8+ required")
     return problems
 
 
 def cmd_doctor():
     """"coś nie działa" → jedna komenda z gotową odpowiedzią."""
     from core import doctor
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
 
-    print("\nSprawdzam środowisko:\n")
+    print("\nSprawdzam środowisko:\n" if ui_pl else "\nChecking environment:\n")
     points = doctor.run()
-    marks = {"ok": "OK  ", "warn": "UWAGA", "fail": "BŁĄD"}
+    marks = {"ok": "OK  ", "warn": "UWAGA" if ui_pl else "WARN", "fail": "BŁĄD" if ui_pl else "FAIL"}
     for point in points:
         print(f"  [{marks[point['status']]}] {point['name']}: {point['detail']}")
         if point["action"]:
             print(f"          → {point['action']}")
     broken = [p for p in points if p["status"] == "fail"]
     if broken:
-        print(f"\n{len(broken)} rzeczy do naprawienia. Kolejność jak wyżej — "
-              f"po każdej poprawce `./awesome doctor` powie, co dalej.")
+        print((f"\n{len(broken)} rzeczy do naprawienia. Kolejność jak wyżej — po każdej poprawce `./awesome doctor` powie, co dalej.") if ui_pl else
+              (f"\n{len(broken)} things to fix. Follow the order above — after each fix `./awesome doctor` will tell you what's next."))
         return 1
     warnings = [p for p in points if p["status"] == "warn"]
-    print("\nWszystko działa."
-          + (f" {len(warnings)} rzeczy da się przyspieszyć (patrz wyżej)."
-             if warnings else ""))
-    print("\nDo zgłoszenia błędu wklej to (bez sekretów):\n")
+    print(("\nWszystko działa." + (f" {len(warnings)} rzeczy da się przyspieszyć (patrz wyżej)." if warnings else "")) if ui_pl else
+          ("\nEverything works." + (f" {len(warnings)} things can be improved (see above)." if warnings else "")))
+    print("\nDo zgłoszenia błędu wklej to (bez sekretów):\n" if ui_pl else "\nTo report a bug, paste this (no secrets):\n")
     print(doctor.summary(points))
     return 0
 
@@ -1009,9 +1010,10 @@ def cmd_start(args):
     # Baza gotowa = nie ciągniemy list od nowa. „start" ma włączać narzędzie,
     # a nie przebudowywać katalog przy każdym kliknięciu. Odświeżanie to
     # osobna komenda: ./awesome refresh.
+    ui_pl = cli_lang(sys.argv[1:]) == "pl"
     if gotowe and "--full" not in args and "--rebuild" not in args:
-        print("\nBaza już gotowa. Pomijam pobieranie i build.")
-        print("Odświeżyć dane: ./awesome download && ./awesome build")
+        print("\nBaza już gotowa. Pomijam pobieranie i build." if ui_pl else "\nDatabase is already ready. Skipping download and build.")
+        print("Odświeżyć dane: ./awesome download && ./awesome build" if ui_pl else "Refresh data: ./awesome download && ./awesome build")
 
     steps = list(START_STEPS) if not gotowe or "--rebuild" in args else []
     if "--full" in args:
@@ -1023,15 +1025,15 @@ def cmd_start(args):
               "narzędzi, ale to 30–60 min.)")
     if "--skip-download" in args:
         steps = [step for step in steps if step[0] != "download"]
-        print(f"\nPominam pobieranie (masz już {readmes} plików README lokalnie).")
+        print((f"\nPominam pobieranie (masz już {readmes} plików README lokalnie).") if ui_pl else (f"\nSkipping download (you already have {readmes} local README files)."))
 
     if not steps:
         return cmd_web(None)
 
-    print("\nPlan (nic nie działa w tle, widzisz postęp na każdym kroku):\n")
+    print("\nPlan (nic nie działa w tle, widzisz postęp na każdym kroku):\n" if ui_pl else "\nPlan (nothing runs in background, you see progress at each step):\n")
     for index, (_key, label, how_long) in enumerate(steps, 1):
         print(f"  {index}. {label}  [{how_long}]")
-    print("\nZaczynam.\n")
+    print("\nZaczynam.\n" if ui_pl else "\nStarting.\n")
 
     for index, (key, label, how_long) in enumerate(steps, 1):
         print("-" * 66)
