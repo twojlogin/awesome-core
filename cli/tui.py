@@ -381,7 +381,7 @@ def _help(stdscr, rows, height):
 
 def run_tui():
     if not store.db_ready(Path(__file__).parent.parent / "data"):
-        print("Brak bazy. Zbuduj ją komendą: python3 extract_tools.py")
+        print("No database. Build it with: python3 extract_tools.py")
         return
     curses.wrapper(_run)
 

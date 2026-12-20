@@ -438,7 +438,7 @@ def serve(data_dir=None, stdin=None, stdout=None):
         try:
             request = json.loads(line)
         except ValueError:
-            print(f"[awesome-mcp] ignoruję nie-JSON: {line[:80]}", file=sys.stderr)
+            print(f"[awesome-mcp] ignoring non-JSON: {line[:80]}", file=sys.stderr)
             continue
         response = server.handle(request)
         if request.get("method") == "exit":
@@ -487,8 +487,7 @@ def main(argv=None):
               "ale narzędzia katalogu zwrócą błąd do czasu zbudowania bazy "
               "(python3 extract_tools.py)", file=sys.stderr)
     else:
-        print(f"[awesome-mcp] gotowy (baza {data_dir}); loguję na stderr",
-              file=sys.stderr)
+        print(f"[awesome-mcp] ready (DB {data_dir}); logging to stderr", file=sys.stderr)
     serve(data_dir)
     return 0
 

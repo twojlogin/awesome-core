@@ -48,7 +48,7 @@ def _run(command, label):
     done = subprocess.run(command, capture_output=True, text=True)
     if done.returncode != 0:
         tail = (done.stderr or done.stdout or "").strip().splitlines()
-        print(f"  Nie udało się: {tail[-1] if tail else 'nieznany błąd'}")
+        print(f"  Failed: {tail[-1] if tail else 'unknown error'}")
         return False
     return True
 
@@ -60,33 +60,31 @@ def ensure_flask_interpreter(verbose=True):
     existing = venv_python()
     if existing.exists() and has_flask(existing):
         if verbose:
-            print(f"  Flask już jest w {VENV_DIR.name}/")
+            print(f"  Flask is already in {VENV_DIR.name}/")
         return existing
     if os.environ.get(GUARD_ENV):
         if verbose:
-            print("  Mam już jedną próbę za sobą i nadal nie ma Flaska — "
-                  "sprawdź wyjście powyżej.")
+            print("  I already tried once and Flask is still missing — check the output above.")
         return None
 
     if verbose:
-        print(f"\nWeb UI potrzebuje Flaska. Przygotowuję środowisko "
-              f"({REQUIREMENTS.name}):")
+        print(f"\nWeb UI needs Flask. Preparing environment ({REQUIREMENTS.name}):")
     if not existing.parent.exists() and not VENV_DIR.exists():
         if not _run([sys.executable, "-m", "venv", str(VENV_DIR)],
-                    "Tworzę venv"):
+                    "Creating venv"):
             return None
     if not _run([str(venv_python()), "-m", "pip", "install", "--upgrade", "pip"],
-                "Aktualizuję pip"):
+                "Upgrading pip"):
         return None
     if not _run([str(venv_python()), "-m", "pip", "install", "-r", str(REQUIREMENTS)],
-                "Instaluję z requirements.txt"):
+                "Installing from requirements.txt"):
         return None
     if not has_flask(venv_python()):
         if verbose:
-            print("  Flask dalej nie importuje się — sprawdź sieć albo proxy.")
+            print("  Flask still can't be imported — check network or proxy.")
         return None
     if verbose:
-        print(f"  Gotowe. Od teraz web używa {VENV_DIR.name}/.\n")
+        print(f"  Done. Web UI now uses {VENV_DIR.name}/.\n")
     return venv_python()
 
 
@@ -98,10 +96,10 @@ def relaunch_with_flask(restart=None):
     if restart is None:
         restart = [Path(__file__).resolve().parent.parent / "cli" / "awesome_cli.py"]
     env = dict(os.environ, **{GUARD_ENV: "1"})
-    print(f"  Przełączam się na {target}", flush=True)
+    print(f"  Switching to {target}", flush=True)
     try:
         os.execve(str(target), [str(target), *map(str, restart), *sys.argv[1:]], env)
     except OSError as exc:
-        print(f"  Nie dało się przełączyć interpretera: {exc}")
+        print(f"  Could not switch interpreter: {exc}")
         return False
     return True

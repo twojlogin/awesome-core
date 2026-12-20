@@ -742,6 +742,6 @@ if __name__ == "__main__":
         dbs()
         print(f"Awesome Core — http://localhost:{port}")
     else:
-        print("Brak bazy. Zbuduj ją ręcznie: ./awesome build  (lub python3 extract_tools.py)")
+        print("No database. Build it manually: ./awesome build  (or python3 extract_tools.py)")
         print(f"Web UI bez bazy: http://localhost:{port}/refresh")
     app.run(debug=False, port=port)

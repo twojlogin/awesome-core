@@ -363,12 +363,12 @@ def cmd_info(db, repo_db, curator, name):
     print(f"  {'Lista' if ui_pl else 'List'}: {tool.get('source_repo')} ({tool.get('source_stars', 0)}★)")
     print(f"  {'Własne gwiazdki' if ui_pl else 'Own stars'}: {tool.get('tool_stars', 0)}")
     if ui_pl:
-        print(f"  W listach: {tool.get('lists_count', 0)} (autorów: {tool.get('owners_count', 0)})")
+        print((f"  W listach: {tool.get('lists_count', 0)} (autorów: {tool.get('owners_count', 0)})") if ui_pl else (f"  On lists: {tool.get('lists_count', 0)} (owners: {tool.get('owners_count', 0)})"))
     else:
         print(f"  On lists: {tool.get('lists_count', 0)} (owners: {tool.get('owners_count', 0)})")
     if tool.get("clones_skipped"):
         if ui_pl:
-            print(f"  Pominięto kopie list: {tool['clones_skipped']} (nie liczą się do zgody kuratorów)")
+            print((f"  Pominięto kopie list: {tool['clones_skipped']} (nie liczą się do zgody kuratorów)") if ui_pl else (f"  Skipped list copies: {tool['clones_skipped']} (not counted toward curator consensus)"))
         else:
             print(f"  Skipped list copies: {tool['clones_skipped']} (not counted toward curator consensus)")
     print(f"  Score: {tool.get('score', 0):.1f} | {'niedoceniane' if ui_pl else 'underrated'}: {tool.get('underrated', 0):.1f}")
@@ -395,7 +395,8 @@ def cmd_demo(repo_db, tools_db):
         print("Brak lokalnych danych: ./download.sh awesome-list && python3 extract_tools.py" if ui_pl else "No local data: ./download.sh awesome-list && python3 extract_tools.py")
         return
     if ui_pl:
-        print(f"Narzędzia: {stats['total']} | list: {stats['lists']} | języki: {stats['langs']}")
+        pl = cli_is_pl()
+        print((f"Narzędzia: {stats['total']} | list: {stats['lists']} | języki: {stats['langs']}") if pl else (f"Tools: {stats['total']} | lists: {stats['lists']} | languages: {stats['langs']}"))
         print("\n1) Szukanie OSINT:")
     else:
         print(f"Tools: {stats['total']} | lists: {stats['lists']} | languages: {stats['langs']}")
@@ -484,7 +485,8 @@ def cmd_watch(args):
                 return
             snapshot, changes = watcher.check(name, token)
             if ui_pl:
-                print(f"Sprawdzono {name}: {snapshot['stars']}★, {snapshot['forks']} forków")
+                pl = cli_is_pl()
+                print((f"Sprawdzono {name}: {snapshot['stars']}★, {snapshot['forks']} forków") if pl else (f"Checked {name}: {snapshot['stars']}★, {snapshot['forks']} forks"))
             else:
                 print(f"Checked {name}: {snapshot['stars']}★, {snapshot['forks']} forks")
             for field, change in changes.items():
@@ -1550,7 +1552,8 @@ def cmd_leaks(args=None):
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         else:
             path.write_text(json.dumps({"hits": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"  Zapisano raport: {path}")
+        pl = cli_is_pl()
+        print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
 
 
 def cmd_export(fmt, out=None, limit=None):
@@ -1575,14 +1578,14 @@ def cmd_check(curator):
     for name, info in installed.items():
         path = Path(info["path"])
         if not path.exists():
-            print(f"  {name}: NIE ISTNIEJE")
+            print(f"  {name}: {'NIE ISTNIEJE' if cli_is_pl() else 'MISSING'}")
             continue
         if info["method"] == "git":
             result = subprocess.run(
                 ["git", "-C", str(path), "log", "-1", "--format=%h %ai"],
                 capture_output=True, text=True,
             )
-            print(f"  {name}: {result.stdout.strip() or 'brak commitów'}")
+            print(f"  {name}: {result.stdout.strip() or ('brak commitów' if cli_is_pl() else 'no commits')}")
         else:
             print(f"  {name}: {info['method']} (bez weryfikacji)")
 
@@ -1788,10 +1791,12 @@ def main():
     elif cmd == "create" and len(args) >= 2:
         _, _, curator = dbs()
         curator.create_collection(args[0], " ".join(args[1:]), [])
-        print(f"Utworzono kolekcję: {args[0]}")
+        pl = cli_is_pl()
+        print((f"Utworzono kolekcję: {args[0]}") if pl else (f"Created collection: {args[0]}"))
     elif cmd == "add" and len(args) >= 3:
         _, _, curator = dbs()
-        print("Dodano." if curator.add_to_collection(args[0], args[1]) else "Brak kolekcji.")
+        pl = cli_is_pl()
+        print(("Dodano." if curator.add_to_collection(args[0], args[1]) else "Brak kolekcji.") if pl else ("Added." if curator.add_to_collection(args[0], args[1]) else "Collection not found."))
     elif cmd in {"start", "start-here", "pierwszy-raz"}:
         sys.exit(cmd_start(args) or 0)
     elif cmd in {"shortlist", "moja-lista"}:
