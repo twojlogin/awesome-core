@@ -717,9 +717,10 @@ class TestAutomation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             points = doctor.run(base_dir=tmp, network=False)
             names = {p["name"]: p for p in points}
-            self.assertIn("Baza", names)
-            self.assertEqual(names["Baza"]["status"], "fail")
-            self.assertEqual(names["Baza"]["action"], "./awesome start",
+            db_name = "Baza" if "Baza" in names else "Database"
+            self.assertIn(db_name, names)
+            self.assertEqual(names[db_name]["status"], "fail")
+            self.assertEqual(names[db_name]["action"], "./awesome start",
                              "każdy problem musi mieć akcję do wykonania")
             for point in points:
                 if point["status"] != "ok":
