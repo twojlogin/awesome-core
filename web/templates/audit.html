@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Audit katalogu' if lang == 'pl' else 'Catalog audit' }} — Awesome Core{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="/">{{ 'start' if lang == 'pl' else 'home' }}</a> / {{ 'audit katalogu' if lang == 'pl' else 'catalog audit' }}</div>
+<h2 style="margin-top:0;">{{ 'Audit katalogu (sygnały)' if lang == 'pl' else 'Catalog audit (signals)' }}</h2>
+<p class="muted small">
+  {% if lang == 'pl' %}
+  To nie jest skaner malware ani werdykt. To sygnały z lokalnych danych: listy, które wyglądają jak rozrzucanie linków/SEO-farmy,
+  oraz linki podszywające się pod zaufane domeny. Każdy wiersz trzeba sprawdzić ręcznie.
+  {% else %}
+  This is not a malware scanner or a verdict. These are signals from local data: lists that look like link dumps/SEO farms,
+  and links that mimic trusted domains. Each row needs manual review.
+  {% endif %}
+</p>
+
+<div class="row" style="margin-bottom:1rem;">
+  <span class="dim small">{{ 'min. narzędzi na liście:' if lang == 'pl' else 'min tools per list:' }}</span>
+  {% for value in [10, 20, 50, 100] %}
+    <a class="tag" href="?min_tools={{ value }}">{{ value }}</a>
+  {% endfor %}
+  <span class="dim small">· {{ 'pokazuje heurystyki, nie rekomendacje' if lang == 'pl' else 'shows heuristics, not recommendations' }}</span>
+</div>
+
+<div class="panel">
+  <table class="data">
+    <tr><th>{{ 'podejrzane listy' if lang == 'pl' else 'suspicious lists' }}</th><td>{{ suspicious_lists|length }}</td></tr>
+    <tr><th>{{ 'podejrzane linki' if lang == 'pl' else 'risky links' }}</th><td>{{ risky_links|length }}</td></tr>
+  </table>
+</div>
+
+<h2>{{ 'Listy warte ręcznego sprawdzenia' if lang == 'pl' else 'Lists worth manual review' }}</h2>
+{% if suspicious_lists %}
+<table class="data">
+  <tr>
+    <th>{{ 'lista' if lang == 'pl' else 'list' }}</th>
+    <th>{{ 'narzędzia' if lang == 'pl' else 'tools' }}</th>
+    <th>★</th>
+    <th>{{ 'sygnały' if lang == 'pl' else 'signals' }}</th>
+  </tr>
+  {% for item in suspicious_lists %}
+  <tr>
+    <td><a href="/list/{{ item.full_name }}">{{ item.full_name }}</a></td>
+    <td>{{ item.tools }}</td>
+    <td>{{ item.stars }}</td>
+    <td class="small">
+      {% for w in item.attention %}<div>⚠ {{ w }}</div>{% endfor %}
+      {% for n in item.info %}<div class="dim">· {{ n }}</div>{% endfor %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">{{ 'Brak list spełniających te progi.' if lang == 'pl' else 'No lists match these thresholds.' }}</p>
+{% endif %}
+
+<h2>{{ 'Linki wyglądające na podszywanie domen' if lang == 'pl' else 'Links that look like domain spoofing' }}</h2>
+{% if risky_links %}
+<table class="data">
+  <tr>
+    <th>URL</th>
+    <th>{{ 'sygnały' if lang == 'pl' else 'signals' }}</th>
+    <th>{{ 'źródło' if lang == 'pl' else 'source' }}</th>
+  </tr>
+  {% for item in risky_links %}
+  <tr>
+    <td class="small"><code>{{ item.url }}</code></td>
+    <td class="small">{% for f in item.flags %}<div>⚠ {{ f }}</div>{% endfor %}</td>
+    <td class="small"><a href="/list/{{ item.source_repo }}">{{ item.source_repo }}</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">{{ 'Brak.' if lang == 'pl' else 'None.' }}</p>
+{% endif %}
+
+<p class="muted small" style="margin-top:1rem;">
+  {% if lang == 'pl' %}
+  Wskazówki do ręcznego sprawdzenia, nie werdykt bezpieczeństwa. Brak gwarancji, że coś nie zostało pominięte.
+  {% else %}
+  Hints for manual review, not a security verdict. No guarantee that something was not missed.
+  {% endif %}
+</p>
+{% endblock %}

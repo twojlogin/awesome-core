@@ -309,6 +309,23 @@ def clones_page():
     )
 
 
+@app.route("/audit")
+def audit_page():
+    from core import poisoning
+
+    tools, _, _ = dbs()
+    min_tools = _int_arg("min_tools", 20) or 20
+    min_tools = max(1, min_tools)
+    suspicious = poisoning.scan_lists(tools.conn, min_tools=min_tools, limit=100)
+    risky = poisoning.scan_tools(tools.conn, limit=30)
+    return render_template(
+        "audit.html",
+        suspicious_lists=suspicious,
+        risky_links=risky,
+        min_tools=min_tools,
+    )
+
+
 @app.route("/underrated")
 def underrated_page():
     tools, _, _ = dbs()
