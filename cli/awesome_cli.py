@@ -372,7 +372,8 @@ def cmd_evidence(db, needle):
     if tool.get('description'):
         print(f"  desc: {tool.get('description')[:180]}")
     print(("  Wzmianki w listach:" if pl else "  Mentions in lists:"))
-    for m in mentions[:20]:
+    limit = 80
+    for m in mentions[:limit]:
         repo = m['source_repo']
         clones = db.list_clones(repo)
         flags = []
@@ -382,10 +383,11 @@ def cmd_evidence(db, needle):
             elif c.get('kind') == 'fork':
                 flags.append(("fork/" + c.get('direction','')) + ":" + c.get('other','?'))
         flag_txt = f"  [{' ; '.join(flags)}]" if flags else ""
-        sec = m.get('section') or ('—' if not pl else '—')
+        sec = m.get('section') or '—'
         print(f"    - {repo} | section: {sec}{flag_txt}")
-    if len(mentions) > 20:
-        print(f"    ... +{len(mentions)-20} more")
+    if len(mentions) > limit:
+        rest = len(mentions) - limit
+        print((f"    ... +{rest} więcej (pełna lista: awesome mentions {needle})") if pl else (f"    ... +{rest} more (full list: awesome mentions {needle})"))
     print(("  Uwaga: to ślad źródeł, nie rekomendacja." if pl else "  Note: this is source evidence, not a recommendation."))
 
 
@@ -1925,7 +1927,7 @@ def main():
         rest = args[1:]
         if rest and rest[0] in {"json", "csv"}:
             fmt, rest = rest[0], rest[1:]
-        cmd_export(fmt, out=_flag(rest, "--out"), limit=_limit_from(rest, None), redact="--redact" in rest)
+        cmd_export(fmt, out=_flag(rest, "--out"), limit=_flag_int(rest, "--limit", None), redact="--redact" in rest)
     elif cmd == "check":
         _, _, curator = dbs()
         cmd_check(curator)
