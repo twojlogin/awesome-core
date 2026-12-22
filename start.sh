@@ -28,6 +28,17 @@ echo "$PID" > "$PID_FILE"
 sleep 1
 if kill -0 "$PID" 2>/dev/null; then
   echo "Działa (PID $PID)."
+  URL=""
+  for _ in 1 2 3 4 5; do
+    URL="$(grep -Eo 'http://(localhost|127\\.0\\.0\\.1):[0-9]+' "$LOG_FILE" | tail -n 1 || true)"
+    [ -n "${URL:-}" ] && break
+    sleep 1
+  done
+  if [ -n "${URL:-}" ]; then
+    echo "URL: $URL"
+  else
+    echo "URL: sprawdź log (jeszcze się uruchamia): $LOG_FILE"
+  fi
   echo "Log: $LOG_FILE"
   echo "Zatrzymaj: ./stop.sh"
   echo "Status: ./status.sh"
