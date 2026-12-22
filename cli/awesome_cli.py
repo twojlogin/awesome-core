@@ -639,21 +639,19 @@ def cmd_collection(curator, name):
     print_tools(tools, 100, show_url=False)
 
 
-FLASK_HINT = r"""Web UI potrzebuje Flask, a w tej Pythonie go nie ma.
+FLASK_HINT = r"""Web UI needs Flask, but this Python doesn't have it.
 
-  python3 -m venv venv
-  source venv/bin/activate
-  pip install flask
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
 
-PowerShell:
-  python -m venv venv
-  .\venv\Scripts\Activate.ps1
-  pip install flask
+Then: ./awesome web
 
-Potem: ./awesome web"""
+If .venv already exists:
+  .venv/bin/python -m cli.awesome_cli web"""
 
 
-def cmd_web(port=None):
+def cmd_web(port=None, background=False):
     # Nie każemy użytkownikowi wpisywać venv/activate/pip. Brakuje flaska?
     # Tworzymy środowisko sami i mówimy co robimy. Dopiero gdy się nie uda,
     # pokazujemy instrukcję ręczną.
@@ -671,7 +669,26 @@ def cmd_web(port=None):
     if port is None:
         port = _free_port()
     ui_pl = cli_is_pl()
-    print(f"{'Uruchamiam Flask na' if ui_pl else 'Starting Flask at'} http://localhost:{port}")
+    url = f"http://localhost:{port}"
+    print(f"{'Uruchamiam Flask na' if ui_pl else 'Starting Flask at'} {url}")
+    if background:
+        log_path = BASE_DIR / "data" / "web.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        pid = os.fork()
+        if pid > 0:
+            print((f"Działa w tle (PID {pid}). Log: {log_path}") if ui_pl else (f"Running in background (PID {pid}). Log: {log_path}"))
+            print((f"Zatrzymaj: kill {pid}") if ui_pl else (f"Stop: kill {pid}"))
+            return
+        # child: detach stdio to log
+        with open(log_path, "ab") as logf:
+            os.dup2(logf.fileno(), 1)
+            os.dup2(logf.fileno(), 2)
+        try:
+            devnull = os.open(os.devnull, os.O_RDONLY)
+            os.dup2(devnull, 0)
+            os.close(devnull)
+        except OSError:
+            pass
     app.run(debug=False, port=port)
 
 
@@ -1934,7 +1951,14 @@ def main():
     elif cmd == "tui":
         cmd_tui()
     elif cmd == "web":
-        cmd_web(_int_arg(args[0], None, 1) if args else None)
+        port = None
+        for a in args:
+            try:
+                port = int(a)
+                break
+            except (TypeError, ValueError):
+                pass
+        cmd_web(port, background="--background" in args or "--detach" in args)
     elif cmd == "fetch" and args:
         cmd_fetch(args[0])
     elif cmd == "topic" and args:
