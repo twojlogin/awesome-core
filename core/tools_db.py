@@ -705,6 +705,39 @@ class ToolsDB:
     def clones_report(self, min_shared=20, threshold=0.8):
         return clones.report(self.conn, min_shared=min_shared, threshold=threshold)
 
+    def diff_lists(self, a, b, limit=20):
+        """Compare two lists by tool mentions. Returns factual overlap stats."""
+        def rows(name):
+            return self.conn.execute(
+                "SELECT tm.url_norm, t.name, t.url, t.score, t.tool_stars, t.lists_count "
+                "FROM tool_mentions tm JOIN tools t ON t.url_norm = tm.url_norm "
+                "WHERE tm.source_repo = ? ORDER BY t.score DESC", (name,)
+            ).fetchall()
+        ra, rb = rows(a), rows(b)
+        sa = {r["url_norm"] for r in ra}
+        sb = {r["url_norm"] for r in rb}
+        common = sa & sb
+        only_a = sa - sb
+        only_b = sb - sa
+        def pack(urls, source_rows):
+            by = {r["url_norm"]: r for r in source_rows}
+            items = [by[u] for u in urls if u in by]
+            items.sort(key=lambda r: (-(r["score"] or 0), -(r["tool_stars"] or 0), (r["name"] or "")))
+            return [row_to_tool(r) if "description" in r.keys() else {
+                "url_norm": r["url_norm"], "name": r["name"], "url": r["url"],
+                "score": r["score"], "tool_stars": r["tool_stars"], "lists_count": r["lists_count"],
+            } for r in items[:limit]]
+        return {
+            "a": a, "b": b,
+            "a_count": len(sa), "b_count": len(sb),
+            "common_count": len(common),
+            "only_a_count": len(only_a),
+            "only_b_count": len(only_b),
+            "common": pack(common, ra),
+            "only_a": pack(only_a, ra),
+            "only_b": pack(only_b, rb),
+        }
+
     def list_clones(self, full_name):
         """Kopie treści + forki tej listy (do badge'a na stronie listy)."""
         out = []

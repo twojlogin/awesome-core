@@ -46,9 +46,11 @@ Lists and facets:
   awesome list <owner/repo>           — tools from one list
   awesome mentions <url|name>         — how many lists mention a tool
   awesome why <url|name>              — ranking breakdown
+  awesome evidence <url|name>         — provenance/evidence card (sources, sections, flags)
   awesome underrated [--lang X]       — good tools from small lists
   awesome gems [--lang X]             — hidden gems
   awesome repos <query>               — search lists/repositories
+  awesome diff <listA> <listB>        — compare two lists (common/unique tools)
   awesome top [n]                     — top lists by stars
   awesome consensus [--limit N]       — tools with strongest curator consensus
   awesome stats                       — counts: tools, lists, languages, links
@@ -290,6 +292,29 @@ def cmd_list(db, repo_name):
     print_tools(tools, 40, show_url=False)
 
 
+def cmd_diff_lists(db, a, b):
+    pl = cli_is_pl()
+    report = db.diff_lists(a, b, limit=15)
+    print(f"\n{report['a']}  vs  {report['b']}")
+    if pl:
+        print(f"  A: {report['a_count']} narzędzi | B: {report['b_count']} narzędzi")
+        print(f"  wspólne: {report['common_count']} | tylko A: {report['only_a_count']} | tylko B: {report['only_b_count']}")
+    else:
+        print(f"  A: {report['a_count']} tools | B: {report['b_count']} tools")
+        print(f"  common: {report['common_count']} | only A: {report['only_a_count']} | only B: {report['only_b_count']}")
+    def show(title, items):
+        print(f"\n{title}:")
+        if not items:
+            print("  -")
+            return
+        for t in items:
+            name = t.get('name') or t.get('url_norm') or '?'
+            print(f"  - {name} (score {int(t.get('score') or 0)}, ★{int(t.get('tool_stars') or 0)}) {t.get('url','')}")
+    show(("Wspólne" if pl else "Common"), report["common"])
+    show(("Tylko A" if pl else "Only A"), report["only_a"])
+    show(("Tylko B" if pl else "Only B"), report["only_b"])
+
+
 def cmd_mentions(db, needle):
     ui_pl = cli_is_pl()
     tool = db.get_tool_by_url(needle) or db.tool_by_name(needle)
@@ -329,6 +354,39 @@ def cmd_why(db, needle):
     print(f"  {'listy' if ui_pl else 'lists'} ({len(detail['mentions'])}):")
     for mention in detail["mentions"][:10]:
         print(f"    - {mention['source_repo']}")
+
+
+def cmd_evidence(db, needle):
+    pl = cli_is_pl()
+    tool = db.get_tool_by_url(needle) or db.tool_by_name(needle)
+    if not tool:
+        print(f"Nie znaleziono narzędzia: {needle}" if pl else f"Tool not found: {needle}")
+        return
+    detail = db.explain(tool)
+    mentions = detail["mentions"]
+    owners = tool.get("owners_count", 0)
+    print(f"\n{tool['name']} — {tool.get('url','')}")
+    print(("Dowód / provenance (fakty):" if pl else "Evidence / provenance (facts):"))
+    print(f"  score: {detail['score']:.1f} | stars: {int(tool.get('tool_stars') or 0)} | lists: {int(tool.get('lists_count') or 0)} | owners: {int(owners or 0)}")
+    print(f"  lang: {tool.get('lang') or '?'} | platform: {tool.get('platform') or '-'} | domain: {tool.get('domain') or '-'}")
+    if tool.get('description'):
+        print(f"  desc: {tool.get('description')[:180]}")
+    print(("  Wzmianki w listach:" if pl else "  Mentions in lists:"))
+    for m in mentions[:20]:
+        repo = m['source_repo']
+        clones = db.list_clones(repo)
+        flags = []
+        for c in clones[:2]:
+            if c.get('kind') == 'kopia':
+                flags.append(("copy of " + c.get('other','?')) if not pl else ("kopia " + c.get('other','?')))
+            elif c.get('kind') == 'fork':
+                flags.append(("fork/" + c.get('direction','')) + ":" + c.get('other','?'))
+        flag_txt = f"  [{' ; '.join(flags)}]" if flags else ""
+        sec = m.get('section') or ('—' if not pl else '—')
+        print(f"    - {repo} | section: {sec}{flag_txt}")
+    if len(mentions) > 20:
+        print(f"    ... +{len(mentions)-20} more")
+    print(("  Uwaga: to ślad źródeł, nie rekomendacja." if pl else "  Note: this is source evidence, not a recommendation."))
 
 
 def cmd_underrated(db, limit=20, lang=None, platform=None):
@@ -1735,9 +1793,18 @@ def main():
     elif cmd == "list" and args:
         tools_db, _, _ = dbs()
         cmd_list(tools_db, args[0])
+    elif cmd in {"diff", "diff-lists", "diff_lists"} and len(args) >= 2:
+        tools_db, _, _ = dbs()
+        cmd_diff_lists(tools_db, args[0], args[1])
+    elif cmd in {"diff", "diff-lists", "diff_lists"}:
+        ui_pl = cli_is_pl()
+        print("Użycie: awesome diff <owner/repo-a> <owner/repo-b>" if ui_pl else "Usage: awesome diff <owner/repo-a> <owner/repo-b>")
     elif cmd in {"mentions", "why"} and args:
         tools_db, _, _ = dbs()
         (cmd_mentions if cmd == "mentions" else cmd_why)(tools_db, args[0])
+    elif cmd in {"evidence", "provenance"} and args:
+        tools_db, _, _ = dbs()
+        cmd_evidence(tools_db, args[0])
     elif cmd == "underrated":
         tools_db, _, _ = dbs()
         lang = _flag(args, "--lang")
