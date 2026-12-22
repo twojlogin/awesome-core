@@ -643,7 +643,12 @@ FLASK_HINT = r"""Web UI needs Flask, but this Python doesn't have it.
 
   python3 -m venv .venv
   source .venv/bin/activate
-  pip install -r requirements.txt
+  pip install flask
+
+PowerShell:
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install flask
 
 Then: ./awesome web
 

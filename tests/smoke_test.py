@@ -1803,6 +1803,18 @@ class TestWebSecurity(unittest.TestCase):
 
         self.assertEqual(response.location, "/tool/nmap")
 
+    def test_key_pages_render(self):
+        try:
+            import web.app as web_app
+        except Exception as exc:
+            self.skipTest(f"web.app unavailable: {exc}")
+        if not (BASE_DIR / "data" / "awesome.db").exists():
+            self.skipTest("no local DB")
+        client = web_app.app.test_client()
+        for path in ["/", "/search?q=nmap", "/add", "/help", "/refresh", "/lists/clones", "/stats"]:
+            resp = client.get(path)
+            self.assertEqual(resp.status_code, 200, path)
+
 
 
 class TestSearchRankingRegressions(unittest.TestCase):
@@ -2089,6 +2101,19 @@ class TestLeaks(unittest.TestCase):
     def test_scan_text_ignores_documentation_example(self):
         # Kanoniczny przykładowy klucz AWS z dokumentacji — nie powinien być flagowany.
         self.assertEqual(leaks.scan_text("aws_access_key_id=AKIAIOSFODNN7EXAMPLE"), [])
+
+    def test_redact_text_masks_secret(self):
+        secret = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        redacted, n = leaks.redact_text(f"token={secret} ok")
+        self.assertEqual(n, 1)
+        self.assertNotIn(secret, redacted)
+        self.assertIn("[REDACTED:GitHub token (classic PAT)]", redacted)
+
+    def test_redact_text_keeps_benign_text(self):
+        text = "just a normal description"
+        redacted, n = leaks.redact_text(text)
+        self.assertEqual(n, 0)
+        self.assertEqual(redacted, text)
 
     def test_scan_reports_leaked_secret_in_db(self):
         conn = sqlite3.connect(":memory:")

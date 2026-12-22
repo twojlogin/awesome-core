@@ -2,10 +2,16 @@
 # awesome — wrapper dla awesome-core CLI
 ACTUAL="$(readlink -f "$0")"
 BASE_DIR="$(dirname "$ACTUAL")"
+# Jeśli jest lokalne venv z zależnościami (np. Flask dla web UI), użyj go.
+# Bez tego ./awesome web wywala się na systemowym Pythonie bez Flask.
+if [ -x "$BASE_DIR/.venv/bin/python" ]; then
+  PY="$BASE_DIR/.venv/bin/python"
+elif [ -x "$BASE_DIR/venv/bin/python" ]; then
+  PY="$BASE_DIR/venv/bin/python"
 # Nie każdy system ma "python3" (na Windowsie i części macOS jest tylko
 # "python"), a szukanie interpreterza po kolei jest krótsze niż instrukcja
 # w README.
-if command -v python3 >/dev/null 2>&1; then
+elif command -v python3 >/dev/null 2>&1; then
   PY=python3
 elif command -v python >/dev/null 2>&1; then
   PY=python
