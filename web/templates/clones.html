@@ -9,7 +9,7 @@ zostają w bazie, ale <b>nie liczą się do zgody kuratorów</b> — dlatego `li
 tyle, co powinno.</p>
 
 <div class="row" style="margin-bottom:1rem;">
-  <span class="dim small">próg nakładania:</span>
+  <span class="dim small">{{ 'próg nakładania:' if lang == 'pl' else 'overlap threshold:' }}</span>
   {% for value in [0.8, 0.6, 0.4, 0.3] %}
     <a class="tag" href="?overlap={{ value }}">{{ "%.0f"|format(value * 100) }}%</a>
   {% endfor %}
@@ -18,20 +18,20 @@ tyle, co powinno.</p>
 
 <div class="panel">
   <table class="data">
-    <tr><th>kopie treści</th><td>{{ report.copy_pairs }} par</td>
+    <tr><th>{{ 'kopie treści' if lang == 'pl' else 'content copies' }}</th><td>{{ report.copy_pairs }} par</td>
         <td>{{ report.clone_lists }} list uznanych za kopie</td></tr>
-    <tr><th>forki repozytoriów</th><td>{{ report.fork_pairs }}</td>
-        <td>GitHub zna {{ forks_known }} list z informacją o forku</td></tr>
+    <tr><th>{{ 'forki repozytoriów' if lang == 'pl' else 'repo forks' }}</th><td>{{ report.fork_pairs }}</td>
+        <td>{{ 'GitHub zna' if lang == 'pl' else 'GitHub knows' }} {{ forks_known }} {{ 'list z informacją o forku' if lang == 'pl' else 'lists with fork info' }}</td></tr>
     {% if report.lists_without_parent %}
     <tr><th>forki bez rodzica</th><td colspan="2">{{ report.lists_without_parent }}</td></tr>
     {% endif %}
   </table>
 </div>
 
-<h2>Kopie treści</h2>
+<h2>{{ 'Kopie treści' if lang == 'pl' else 'Content copies' }}</h2>
 {% if report.copies %}
 <table class="data">
-  <tr><th>wspólnych</th><th>nakładanie</th><th>klon</th><th>kanon</th></tr>
+  <tr><th>{{ 'wspólnych' if lang == 'pl' else 'shared' }}</th><th>{{ 'nakładanie' if lang == 'pl' else 'overlap' }}</th><th>{{ 'klon' if lang == 'pl' else 'clone' }}</th><th>{{ 'kanon' if lang == 'pl' else 'canonical' }}</th></tr>
   {% for row in report.copies %}
   <tr>
     <td>{{ row.shared }}</td>
@@ -46,7 +46,7 @@ tyle, co powinno.</p>
 <h2>Forki list</h2>
 {% if report.forks %}
 <table class="data">
-  <tr><th>rodzic</th><th>fork</th><th>narzędzi</th></tr>
+  <tr><th>{{ 'rodzic' if lang == 'pl' else 'parent' }}</th><th>fork</th><th>{{ 'narzędzi' if lang == 'pl' else 'tools' }}</th></tr>
   {% for row in report.forks %}
   <tr><td><a href="/list/{{ row.canonical }}">{{ row.canonical }}</a></td>
       <td><a href="/list/{{ row.clone }}">{{ row.clone }}</a></td>

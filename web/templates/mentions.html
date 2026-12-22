@@ -2,10 +2,10 @@
 {% block title %}Wzmianki: {{ tool.name }}{% endblock %}
 {% block content %}
 <div class="breadcrumb"><a href="/tool/{{ tool.url_norm }}">{{ tool.name }}</a> / wzmianki</div>
-<h2 style="margin-top:0;">{{ tool.name }} — {{ mentions|length }} list, {{ tool.owners_count }} niezależnych autorów</h2>
-<p class="muted">Deduplikacja po URL nie usuwa informacji — każda lista jest zapamiętana, więc widać zgodę kuratorów.</p>
+<h2 style="margin-top:0;">{{ tool.name }} — {{ mentions|length }} {{ 'list' if lang == 'pl' else 'lists' }}, {{ tool.owners_count }} {{ 'niezależnych autorów' if lang == 'pl' else 'independent owners' }}</h2>
+<p class="muted">{{ 'Deduplikacja po URL nie usuwa informacji — każda lista jest zapamiętana, więc widać zgodę kuratorów.' if lang == 'pl' else 'URL deduplication does not remove information — every list is kept, so curator consensus is visible.' }}</p>
 <table class="data">
-    <tr><th>lista</th><th>sekcja</th><th>nazwa w liście</th><th>opis w liście</th></tr>
+    <tr><th>{{ 'lista' if lang == 'pl' else 'list' }}</th><th>{{ 'sekcja' if lang == 'pl' else 'section' }}</th><th>{{ 'nazwa w liście' if lang == 'pl' else 'name in list' }}</th><th>{{ 'opis w liście' if lang == 'pl' else 'description in list' }}</th></tr>
     {% for mention in mentions %}
     <tr>
         <td><a href="/repo/{{ mention.source_repo }}">{{ mention.source_repo }}</a></td>

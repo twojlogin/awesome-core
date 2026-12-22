@@ -1,45 +1,44 @@
 {% extends "base.html" %}
-{% block title %}Odśwież dane — Awesome Core{% endblock %}
+{% block title %}{{ 'Odśwież dane' if lang == 'pl' else 'Refresh data' }} — Awesome Core{% endblock %}
 {% block content %}
-<div class="breadcrumb"><a href="/">start</a> / odśwież dane</div>
-<h2 style="margin-top:0;">Odśwież dane</h2>
-<p class="muted small">Nic nie działa w tle — żadnych cronów, daemonów czy ukrytych
-procesów. Każdy krok uruchamiasz klikając i czekasz na wynik. W terminalu to samo:
-<code>./awesome refresh</code>.</p>
+<div class="breadcrumb"><a href="/">{{ 'start' if lang == 'pl' else 'home' }}</a> / {{ 'odśwież dane' if lang == 'pl' else 'refresh data' }}</div>
+<h2 style="margin-top:0;">{{ 'Odśwież dane' if lang == 'pl' else 'Refresh data' }}</h2>
+<p class="muted small">{{ 'Nic nie działa w tle — żadnych cronów, daemonów czy ukrytych procesów. Każdy krok uruchamiasz klikając i czekasz na wynik.' if lang == 'pl' else 'Nothing runs in the background — no cron jobs, daemons, or hidden processes. Run each step manually and wait for the result.' }}
+{{ 'W terminalu to samo:' if lang == 'pl' else 'Same in terminal:' }} <code>./awesome refresh</code>.</p>
 
 <div class="panel">
     <table class="data">
-        <tr><th>narzędzia (unikalne URL)</th><td>{{ "{:,}".format(status.tools or 0) }}</td></tr>
-        <tr><th>wzmianki w listach</th><td>{{ "{:,}".format(status.mentions or 0) }}</td></tr>
-        <tr><th>listy</th><td>{{ status.lists or 0 }} z {{ status.lists_total or 0 }} (README: {{ status.readmes or 0 }})</td></tr>
-        <tr><th>linki żywe / martwe</th><td>{{ "{:,}".format(status.alive or 0) }} / {{ "{:,}".format(status.dead or 0) }}</td></tr>
-        <tr><th>lista bez metadanych</th><td>{{ status.lists_without_meta or 0 }}</td></tr>
-        <tr><th>repozytoria GitHub do odpytania</th><td><b>{{ "{:,}".format(status.repos_to_fetch or 0) }}</b> (pozostałe {{ "{:,}".format(status.github_without_own_meta or 0) }} narzędzi bez własnych gwiazdek)</td></tr>
-        <tr><th>linki poza GitHubem</th><td>{{ "{:,}".format(status.nongithub_links or 0) }} <span class="dim">— dokumentacja, artykuły, filmy; gwiazdek nie mają i nie będą miały</span></td></tr>
-        <tr><th>ostatni build</th><td>{{ status.last_build or '—' }}{% if status.last_build_age %} <span class="dim">({{ status.last_build_age }})</span>{% endif %}</td></tr>
-        <tr><th>ostatni backfill</th><td>{{ status.last_backfill or '—' }}{% if status.last_backfill_age %} <span class="dim">({{ status.last_backfill_age }})</span>{% endif %}</td></tr>
-        <tr><th>ostatni enrich</th><td>{{ status.last_enrich or '—' }}{% if status.last_enrich_age %} <span class="dim">({{ status.last_enrich_age }})</span>{% endif %}</td></tr>
-        <tr><th>rozmiar bazy</th><td>{{ status.db_size_mb }} MB</td></tr>
+        <tr><th>{{ 'narzędzia (unikalne URL)' if lang == 'pl' else 'tools (unique URLs)' }}</th><td>{{ "{:,}".format(status.tools or 0) }}</td></tr>
+        <tr><th>{{ 'wzmianki w listach' if lang == 'pl' else 'list mentions' }}</th><td>{{ "{:,}".format(status.mentions or 0) }}</td></tr>
+        <tr><th>{{ 'listy' if lang == 'pl' else 'lists' }}</th><td>{{ status.lists or 0 }} / {{ status.lists_total or 0 }} (README: {{ status.readmes or 0 }})</td></tr>
+        <tr><th>{{ 'linki żywe / martwe' if lang == 'pl' else 'alive / dead links' }}</th><td>{{ "{:,}".format(status.alive or 0) }} / {{ "{:,}".format(status.dead or 0) }}</td></tr>
+        <tr><th>{{ 'listy bez metadanych' if lang == 'pl' else 'lists without metadata' }}</th><td>{{ status.lists_without_meta or 0 }}</td></tr>
+        <tr><th>{{ 'repozytoria GitHub do odpytania' if lang == 'pl' else 'GitHub repos to fetch' }}</th><td><b>{{ "{:,}".format(status.repos_to_fetch or 0) }}</b> ({{ 'pozostałe' if lang == 'pl' else 'remaining' }} {{ "{:,}".format(status.github_without_own_meta or 0) }} {{ 'narzędzi bez własnych gwiazdek' if lang == 'pl' else 'tools without own stars' }})</td></tr>
+        <tr><th>{{ 'linki poza GitHubem' if lang == 'pl' else 'non-GitHub links' }}</th><td>{{ "{:,}".format(status.nongithub_links or 0) }} <span class="dim">— {{ 'dokumentacja, artykuły, filmy; gwiazdek nie mają i nie będą miały' if lang == 'pl' else 'docs, articles, videos; no stars and never will' }}</span></td></tr>
+        <tr><th>{{ 'ostatni build' if lang == 'pl' else 'last build' }}</th><td>{{ status.last_build or '—' }}{% if status.last_build_age %} <span class="dim">({{ status.last_build_age }})</span>{% endif %}</td></tr>
+        <tr><th>{{ 'ostatni backfill' if lang == 'pl' else 'last backfill' }}</th><td>{{ status.last_backfill or '—' }}{% if status.last_backfill_age %} <span class="dim">({{ status.last_backfill_age }})</span>{% endif %}</td></tr>
+        <tr><th>{{ 'ostatni enrich' if lang == 'pl' else 'last enrich' }}</th><td>{{ status.last_enrich or '—' }}{% if status.last_enrich_age %} <span class="dim">({{ status.last_enrich_age }})</span>{% endif %}</td></tr>
+        <tr><th>{{ 'rozmiar bazy' if lang == 'pl' else 'database size' }}</th><td>{{ status.db_size_mb }} MB</td></tr>
     </table>
 </div>
 
 {% if not status.ready %}
 <div class="panel">
-    <p class="bad">Baza nie istnieje.</p>
+    <p class="bad">{{ 'Baza nie istnieje.' if lang == 'pl' else 'Database does not exist.' }}</p>
     <form method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="step" value="build">
-        <button type="submit">Zbuduj bazę teraz</button></form>
+        <button type="submit">{{ 'Zbuduj bazę teraz' if lang == 'pl' else 'Build database now' }}</button></form>
 </div>
 {% else %}
 
 <div class="grid">
 <div>
-    <h2 style="margin-top:0;">1. Pobierz listy</h2>
+    <h2 style="margin-top:0;">1. {{ 'Pobierz listy' if lang == 'pl' else 'Download lists' }}</h2>
     <form method="post" class="panel row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="download">
         <input type="text" name="topic" value="awesome-list" style="flex:1;">
-        <button type="submit">Pobierz brakujące README</button>
+        <button type="submit">{{ 'Pobierz brakujące README' if lang == 'pl' else 'Download missing READMEs' }}</button>
     </form>
     <p class="small dim">Wyszukiwarka GitHuba ma limit 1000 wyników na zapytanie, więc skrypt
     używa kilku zapytań (<code>--wide</code>) i pomija to, co już jest lokalnie.</p>
@@ -48,24 +47,24 @@ procesów. Każdy krok uruchamiasz klikając i czekasz na wynik. W terminalu to 
     <form method="post" class="panel">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="backfill">
-        <button type="submit">Uzupełnij gwiazdki/języki list ({{ status.lists_without_meta }} brakuje)</button>
+        <button type="submit">{{ 'Uzupełnij gwiazdki/języki list' if lang == 'pl' else 'Fill list stars/languages' }} ({{ status.lists_without_meta }} {{ 'brakuje' if lang == 'pl' else 'missing' }})</button>
     </form>
 
-    <h2>3. Metadane narzędzi</h2>
+    <h2>3. {{ 'Metadane narzędzi' if lang == 'pl' else 'Tool metadata' }}</h2>
     <form method="post" class="panel row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="enrich">
-        <input type="text" name="limit" value="20000" size="7" title="ile repozytoriów narzędzi sprawdzić (kolejność wg trafienia)">
-        <button type="submit">Sprawdź repozytoria narzędzi</button>
+        <input type="text" name="limit" value="20000" size="7" title="{{ 'ile repozytoriów narzędzi sprawdzić (kolejność wg trafienia)' if lang == 'pl' else 'how many tool repos to check (by relevance)' }}">
+        <button type="submit">{{ 'Sprawdź repozytoria narzędzi' if lang == 'pl' else 'Check tool repositories' }}</button>
     </form>
     <p class="small dim">Jedno zapytanie GraphQL na 50 repozytoriów. 20 000 ≈ 30 min.
     Kolejność według score, więc najpierw to, co naprawdę jest używane.</p>
 
-    <h2>4. Przebuduj bazę</h2>
+    <h2>4. {{ 'Przebuduj bazę' if lang == 'pl' else 'Rebuild database' }}</h2>
     <form method="post" class="panel">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="step" value="build">
-        <button type="submit">Przebuduj SQLite z README ({{ status.readmes }} plików, ~2 min)</button>
+        <button type="submit">{{ 'Przebuduj SQLite z README' if lang == 'pl' else 'Rebuild SQLite from READMEs' }} ({{ status.readmes }} {{ 'plików' if lang == 'pl' else 'files' }}, ~2 min)</button>
     </form>
     <p class="small dim">Budowa jest jednorazowa i nadpisuje bazę. Wszystkie kroki po kolei:
         <code>./awesome refresh</code> w terminalu.</p>
@@ -73,7 +72,7 @@ procesów. Każdy krok uruchamiasz klikając i czekasz na wynik. W terminalu to 
 
 <div>
     <div class="panel">
-        <h2 style="margin-top:0;">Kolejność po woli</h2>
+        <h2 style="margin-top:0;">{{ 'Kolejność po kolei' if lang == 'pl' else 'Step by step' }}</h2>
         {% for s in status.steps %}
         <div style="margin-bottom:0.6rem;">
             <strong>{{ s.label }}</strong><br>
