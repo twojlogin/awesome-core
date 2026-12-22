@@ -161,6 +161,31 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "browse_list",
+        "description": (
+            "Browse tools from one awesome list (owner/repo). "
+            "Returns list metadata and tool entries from that list, ordered by score. "
+            "Use for direct list inspection after finding a list name."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "list": {
+                    "type": "string",
+                    "description": "List repository in owner/repo form, e.g. 'vinta/awesome-python'.",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of tools to return (1-50, default 20).",
+                    "minimum": 1,
+                    "maximum": 50,
+                },
+            },
+            "required": ["list"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -228,7 +253,7 @@ class MCPServer:
                     "Serwer nie zapisuje niczego i nie wykonuje kodu.\n\n"
                     "WAŻNE: serwer niczego nie rekomenduje. Nie ma w nim "
                     "rankingu „co wybrać” — są wyłącznie filtry po jawnych "
-                    "kryteriach (język, platforma, liczba list, gwiazdki) "
+                    "kryteriach (język, platform, liczba list, gwiazdki) "
                     "oraz policzone liczby, z których użytkownik decyduje sam. "
                     "Jeśli narzędzie wygląda podejrzanie, powiedz o tym, "
                     "zamiast je rekomendować."
@@ -260,11 +285,13 @@ class MCPServer:
                 text = self._lists_with(arguments)
             elif name == "catalog_facets":
                 text = self._facets()
+            elif name == "browse_list":
+                text = self._browse_list(arguments)
             else:
-                return self._error(request_id, -32602, f"Nieznane narzędzie: {name}")
-        except Exception as exc:  # agent dostaje tekst błędu, nie wyjątek
+                return self._error(request_id, -32602, f"Unknown tool: {name}")
+        except Exception as exc:  # agent gets error text, not a traceback object
             return self._ok(request_id, {
-                "content": [{"type": "text", "text": f"Błąd: {exc}"}],
+                "content": [{"type": "text", "text": f"Error: {exc}"}],
                 "isError": True,
             })
         return self._ok(request_id, {"content": [{"type": "text", "text": text}]})
@@ -358,7 +385,7 @@ class MCPServer:
     def _explain(self, arguments):
         tool = self._find(arguments.get("tool"))
         if not tool:
-            return f"Nie znaleziono narzędzia: {arguments.get('tool')}"
+            return f"Tool not found: {arguments.get('tool')}"
         detail = self.db.explain(tool)
         rows = "\n".join(
             f"  {key}: {value:.2f} × waga {weight:.2f} = {points:.1f} pkt"
@@ -372,21 +399,21 @@ class MCPServer:
         return "\n".join([
             f"{name} — {tool.get('url', '')}",
             f"score {detail['score']:.1f} · niedoceniane {detail['underrated']:.1f}",
-            f"język {tool.get('lang') or '?'} · platforma {tool.get('platform') or '—'}",
+            f"język {tool.get('lang') or '?'} · platform {tool.get('platform') or '—'}",
             f"gwiazdki {tool.get('tool_stars', 0)} · zgoda {tool.get('lists_count', 0)} list"
             f" / {tool.get('owners_count', 0)} autorów"
             + (f" · pominięto {detail['clones_skipped']} kopii list"
                if detail.get("clones_skipped") else ""),
             "rozkład punktów:",
             rows,
-            "występuje w listach:",
+            "występuje w lists:",
             mentions or "  —",
         ])
 
     def _lists_with(self, arguments):
         tool = self._find(arguments.get("tool"))
         if not tool:
-            return f"Nie znaleziono narzędzia: {arguments.get('tool')}"
+            return f"Tool not found: {arguments.get('tool')}"
         clones = {
             row["clone"]: row["canonical"]
             for row in self.db.conn.execute(
@@ -401,27 +428,47 @@ class MCPServer:
                 marker = f"  [kopia listy {canonical}]"
             lines.append(f"  - {mention['source_repo']} ({mention['section'] or '—'}){marker}")
         name = untrusted.sanitize(tool.get("name"), limit=120)[0] or "?"
-        return "\n".join([f"{name} w {len(lines)} listach:"] + lines)
+        return "\n".join([f"{name} w {len(lines)} lists:"] + lines)
 
     def _facets(self):
         stats = self.db.stats()
         parts = [
-            f"Katalog: {stats['total']:,} narzędzi · {stats['lists']} list · "
-            f"{stats['langs']} języków · {stats['sections']:,} sekcji",
-            f"linki sprawdzone: {stats.get('alive', 0):,} żywych / "
-            f"{stats.get('dead', 0):,} martwych",
+            f"Catalog: {stats['total']:,} tools · {stats['lists']} lists · "
+            f"{stats['langs']} languages · {stats['sections']:,} sections",
+            f"checked links: {stats.get('alive', 0):,} alive / {stats.get('dead', 0):,} dead",
             "",
-            "Języki: " + ", ".join(f"{n} ({c})" for n, c in self.db.langs(3, 12)),
-            "Platformy: " + ", ".join(f"{n} ({c})" for n, c in self.db.platforms(3, 12)),
-            "Domeny: " + ", ".join(f"{n} ({c})" for n, c in self.db.domains(5, 12)),
+            "Languages: " + ", ".join(f"{n} ({c})" for n, c in self.db.langs(3, 12)),
+            "Platforms: " + ", ".join(f"{n} ({c})" for n, c in self.db.platforms(3, 12)),
+            "Domains: " + ", ".join(f"{n} ({c})" for n, c in self.db.domains(5, 12)),
             "",
-            "Listy z najwyższą oceną jakości:",
+            "Top-quality lists:",
         ]
         for row in self.db.best_lists(n=8, min_tools=20):
             parts.append(
-                f"  {row['quality']:.2f} · {row['stars']:,}★ · {row['unique_tool_count']} "
-                f"narzędzi · {row['full_name']}"
+                f"  {row['quality']:.2f} · {row['stars']:,}★ · {row['unique_tool_count']} tools · {row['full_name']}"
             )
+        return "\n".join(parts)
+
+    def _browse_list(self, args):
+        name = str(args.get("list") or "").strip()
+        if not name:
+            return "Missing 'list' (expected owner/repo)."
+        limit = max(1, min(int(args.get("limit") or 20), 50))
+        tools = self.db.by_source_repo(name, limit=limit)
+        stats = self.db.get_list_stats(name)
+        if not tools and not stats:
+            return f"List not found in local catalog: {name}"
+        parts = [f"List: {name}"]
+        if stats:
+            parts.append(
+                f"quality {float(stats.get('quality') or 0):.2f} · {int(stats.get('stars') or 0):,}★ · {int(stats.get('tools') or len(tools))} tools"
+            )
+        if not tools:
+            parts.append("No tool entries found for this list.")
+            return "\n".join(parts)
+        parts.append("")
+        for index, tool in enumerate(tools, 1):
+            parts.append(_tool_line(index, tool))
         return "\n".join(parts)
 
 

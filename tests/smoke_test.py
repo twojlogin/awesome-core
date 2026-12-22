@@ -296,7 +296,7 @@ class TestMCP(unittest.TestCase):
 
     def test_facets(self):
         text = self._call("catalog_facets")["result"]["content"][0]["text"]
-        self.assertIn("Katalog:", text)
+        self.assertIn("Catalog:", text)
         self.assertIn("acme/awesome-x", text)
 
     def test_serve_end_to_end(self):
@@ -316,7 +316,7 @@ class TestMCP(unittest.TestCase):
         mcp.serve(self.data_dir, stdin=stdin, stdout=stdout)
         lines = [json.loads(line) for line in stdout.getvalue().splitlines() if line.strip()]
         self.assertEqual([r["id"] for r in lines], [1, 2])
-        self.assertIn("Katalog:", lines[1]["result"]["content"][0]["text"])
+        self.assertIn("Catalog:", lines[1]["result"]["content"][0]["text"])
 
 
 class TestClones(unittest.TestCase):
