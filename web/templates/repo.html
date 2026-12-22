@@ -34,17 +34,17 @@
 </div>
 
 {% if top_tools %}
-<h2>Narzędzia z tej listy, wg score</h2>
+<h2>{{ 'Narzędzia z tej listy, wg score' if lang == 'pl' else 'Tools from this list, by score' }}</h2>
 {% for tool in top_tools %}{% include "partials/tool_row.html" %}{% endfor %}
 {% endif %}
 
-<h2>README (lokalnie, wyrenderowane)</h2>
+<h2>{{ 'README (lokalnie, wyrenderowane)' if lang == 'pl' else 'README (local, rendered)' }}</h2>
 {% if has_readme %}
 <div class="grid">
-    {% if toc %}<div class="panel" style="max-height:70vh; overflow:auto;"><h2 style="margin-top:0;">Spis treści</h2>{{ toc|safe }}</div>{% endif %}
+    {% if toc %}<div class="panel" style="max-height:70vh; overflow:auto;"><h2 style="margin-top:0;">{{ 'Spis treści' if lang == 'pl' else 'Contents' }}</h2>{{ toc|safe }}</div>{% endif %}
     <div class="panel md md-box">{{ readme_html|safe }}</div>
 </div>
 {% else %}
-<p class="muted">Brak lokalnej kopii README. Pobierz listę: <code>./awesome fetch {{ repo.full_name }}</code></p>
+<p class="muted">{{ 'Brak lokalnej kopii README. Pobierz listę:' if lang == 'pl' else 'No local README copy. Download the list:' }} <code>./awesome fetch {{ repo.full_name }}</code></p>
 {% endif %}
 {% endblock %}

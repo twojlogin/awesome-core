@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Zainstalowane — Awesome Core{% endblock %}
+{% block title %}{{ 'Zainstalowane' if lang == 'pl' else 'Installed' }} — Awesome Core{% endblock %}
 {% block content %}
-<h2 style="margin-top:0;">Zainstalowane lokalnie</h2>
-{% if not installed %}<p class="muted">Nic nie zainstalowano. Zainstaluj narzędzie ze strony narzędzia.</p>{% endif %}
+<h2 style="margin-top:0;">{{ 'Zainstalowane lokalnie' if lang == 'pl' else 'Installed locally' }}</h2>
+{% if not installed %}<p class="muted">{{ 'Nic nie zainstalowano. Zainstaluj narzędzie ze strony narzędzia.' if lang == 'pl' else 'Nothing installed. Install a tool from its page.' }}</p>{% endif %}
 {% for name, info in installed.items() %}
 <div class="tool">
     <div class="row"><span class="name">{{ name }}</span><span class="badge">{{ info.method }}</span><span class="dim small">{{ info.installed_at }}</span></div>
@@ -10,7 +10,7 @@
     <form action="/tool/action" method="post" style="margin-top:0.4rem;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="tool_name" value="{{ name }}">
-        <button name="action" value="uninstall" type="submit" class="ghost">Usuń</button>
+        <button name="action" value="uninstall" type="submit" class="ghost">{{ 'Usuń' if lang == 'pl' else 'Remove' }}</button>
     </form>
 </div>
 {% endfor %}

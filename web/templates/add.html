@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Dodaj — Awesome Core{% endblock %}
+{% block title %}{{ 'Dodaj' if lang == 'pl' else 'Add' }} — Awesome Core{% endblock %}
 {% block content %}
-<h2 style="margin-top:0;">Dodaj listę awesome</h2>
+<h2 style="margin-top:0;">{{ 'Dodaj listę awesome' if lang == 'pl' else 'Add an awesome list' }}</h2>
 <div class="panel">
     <form action="/add" method="get" class="row">
         <input type="text" name="url" placeholder="https://github.com/owner/awesome-xyz" style="flex:1;">
-        <button type="submit">Pobierz README</button>
+        <button type="submit">{{ 'Pobierz README' if lang == 'pl' else 'Download README' }}</button>
     </form>
 </div>
 <div class="panel">
-    <h2 style="margin-top:0;">Pobierz cały topic</h2>
+    <h2 style="margin-top:0;">{{ 'Pobierz cały topic' if lang == 'pl' else 'Download a whole topic' }}</h2>
     <form action="/add/topic" method="post" class="row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="text" name="topic" placeholder="awesome-list, osint, security-tools..." style="flex:1;">
-        <button type="submit">Pobierz teraz</button>
+        <button type="submit">{{ 'Pobierz teraz' if lang == 'pl' else 'Download now' }}</button>
     </form>
-    <p class="small dim">Uwaga: wyszukiwarka GitHuba zwraca maks. 1000 wyników na zapytanie, dlatego skrypt używa kilku zapytań i scala wyniki.</p>
+    <p class="small dim">{{ 'Uwaga: wyszukiwarka GitHuba zwraca maks. 1000 wyników na zapytanie, dlatego skrypt używa kilku zapytań i scala wyniki.' if lang == 'pl' else 'Note: GitHub search returns at most 1000 results per query, so the script uses multiple queries and merges results.' }}</p>
 </div>
 <div class="panel">
     <h2 style="margin-top:0;">Odświeżanie bazy</h2>
