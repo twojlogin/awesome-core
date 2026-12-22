@@ -607,7 +607,7 @@ wysoki score). `./awesome why <nazwa>` pokazuje rozkład punktów.
 * `curses` z biblioteki standardowej — tylko dla TUI
 
 MIT — używaj, zmieniaj, dziel się.
-Autor: **Arkadiusz Słowik** — [@twojlogin](https://github.com/twojlogin)
+Autor: **h5n1** (Toruń, Polska) — [@twojlogin](https://github.com/twojlogin)
 
 ```
 mcp-name: io.github.twojlogin/awesome-core
