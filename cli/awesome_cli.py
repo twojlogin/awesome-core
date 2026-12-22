@@ -64,7 +64,7 @@ Data management:
   awesome backfill [--limit N] [--force] [--loop] [--sleep S] — missing list metadata in batches
   awesome validate [--limit N] [--loop] [--sleep S] — refresh tool metadata; with --non-github checks external links
   awesome install <name>             — git clone a tool (runs only git)
-  awesome export json|csv [path]     — export database
+  awesome export json|csv [path] [--redact] — export database (optionally redact secrets)
 
 Your own list:
   awesome shortlist add nmap --note   — add a tool
@@ -1620,17 +1620,20 @@ def cmd_leaks(args=None):
         print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
 
 
-def cmd_export(fmt, out=None, limit=None):
+def cmd_export(fmt, out=None, limit=None, redact=False):
     from core import store
 
     conn = store.connect()
     path = Path(out) if out else BASE_DIR / "data" / f"tools.{fmt}"
     if fmt == "csv":
-        count = store.export_csv(conn, path, limit)
+        count = store.export_csv(conn, path, limit, redact=redact)
     else:
-        count = store.export_json(conn, path, limit)
+        count = store.export_json(conn, path, limit, redact=redact)
     ui_pl = cli_is_pl()
-    print((f"Zapisano {count} pozycji do {path}") if ui_pl else (f"Saved {count} items to {path}"))
+    msg = (f"Zapisano {count} pozycji do {path}") if ui_pl else (f"Saved {count} items to {path}")
+    if redact:
+        msg += " (redacted)" if not ui_pl else " (z redakcją sekretów)"
+    print(msg)
 
 
 def cmd_check(curator):
@@ -1922,7 +1925,7 @@ def main():
         rest = args[1:]
         if rest and rest[0] in {"json", "csv"}:
             fmt, rest = rest[0], rest[1:]
-        cmd_export(fmt, out=_flag(rest, "--out"), limit=_limit_from(rest, None))
+        cmd_export(fmt, out=_flag(rest, "--out"), limit=_limit_from(rest, None), redact="--redact" in rest)
     elif cmd == "check":
         _, _, curator = dbs()
         cmd_check(curator)

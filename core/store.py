@@ -527,23 +527,35 @@ def _export_rows(conn, limit=None):
     return conn.execute(sql).fetchall()
 
 
-def export_json(conn, out_path, limit=None):
+def _redact_row(row):
+    from core import leaks
+    out = dict(row)
+    for k, v in out.items():
+        if isinstance(v, str) and v:
+            out[k], _ = leaks.redact_text(v)
+    return out
+
+
+def export_json(conn, out_path, limit=None, redact=False):
     rows = _export_rows(conn, limit)
-    data = [dict(r) for r in rows]
+    data = [(_redact_row(r) if redact else dict(r)) for r in rows]
     Path(out_path).write_text(
         json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     return len(data)
 
 
-def export_csv(conn, out_path, limit=None):
+def export_csv(conn, out_path, limit=None, redact=False):
     rows = _export_rows(conn, limit)
     fields = [d[0] for d in conn.execute("SELECT * FROM tools LIMIT 0").description]
     with open(out_path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
         writer.writeheader()
         for row in rows:
-            writer.writerow(dict(row))
+            item = dict(row)
+            if redact:
+                item = _redact_row(item)
+            writer.writerow(item)
     return len(rows)
 
 

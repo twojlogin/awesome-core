@@ -71,6 +71,23 @@ def _iter_patterns(extra=None):
     return list(_COMPILED) + _compile_extra(extra)
 
 
+def redact_text(text, extra=None):
+    """Mask secret-like patterns in text. Returns (redacted_text, hit_count)."""
+    if not text:
+        return text, 0
+    s = str(text)
+    hits = 0
+    for pattern, label in _iter_patterns(extra):
+        try:
+            s2, n = pattern.subn(f"[REDACTED:{label}]", s)
+            if n:
+                hits += n
+                s = s2
+        except Exception:
+            continue
+    return s, hits
+
+
 def scan_text(text, extra=None):
     """Zwraca listę trafień [(etykieta, zamaskowana_próbka), ...]."""
     if not text:
