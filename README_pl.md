@@ -183,12 +183,14 @@ Jeśli masz mało czasu, krok 1 możesz pominąć i nadrobić później:
 ./awesome platforms                                # systemy: Windows, Linux, Docker...
 ./awesome domains                                  # tematy: osint, security, network...
 ./awesome why nmap                                 # skąd ten wynik — punkt po punkcie
+./awesome evidence nmap                            # karta provenance (źródła, sekcje, flagi)
 ./awesome mentions nmap                            # w ilu listach jest to narzędzie
 ./awesome audit                                    # czy katalog nie jest zatruty fałszywymi listami
 ./awesome audit sindresorhus/awesome               # audyt jednego repozytorium
 ./awesome leaks                                    # skan możliwych wycieków sekretów (lokalnie)
 ./awesome leaks --readmes                          # skanuj też surowe pliki README (offline)
 ./awesome leaks --repo                             # skanuj też pliki śledzone w repo (w tym ukryte)
+./awesome diff vinta/awesome-python sindresorhus/awesome-nodejs  # porównanie dwóch list
 ./awesome lists                                    # najlepsze listy
 ./awesome info nmap                                # dane + komenda instalacji
 ./awesome install nmap                             # zainstaluj (git clone)

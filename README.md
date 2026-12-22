@@ -140,12 +140,14 @@ Quick path if you're short on time:
 ./awesome platforms                                # platforms: Windows, Linux, Docker...
 ./awesome domains                                  # topics: osint, security, network...
 ./awesome why nmap                                 # explain ranking/score
+./awesome evidence nmap                            # provenance/evidence card (sources, sections, flags)
 ./awesome mentions nmap                            # in how many lists it appears
 ./awesome audit                                    # check for suspicious/poisoned lists
 ./awesome audit sindresorhus/awesome               # audit a single repository
 ./awesome leaks                                    # scan for possible leaked secrets (local)
 ./awesome leaks --readmes                          # also scan raw README files (offline)
 ./awesome leaks --repo                             # also scan tracked repo files (incl. hidden)
+./awesome diff vinta/awesome-python sindresorhus/awesome-nodejs  # compare two lists
 ./awesome lists                                    # top lists
 ./awesome info nmap                                # details + install hint
 ./awesome install nmap                             # install (git clone)
