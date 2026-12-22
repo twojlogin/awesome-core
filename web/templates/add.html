@@ -18,9 +18,8 @@
     <p class="small dim">{{ 'Uwaga: wyszukiwarka GitHuba zwraca maks. 1000 wyników na zapytanie, dlatego skrypt używa kilku zapytań i scala wyniki.' if lang == 'pl' else 'Note: GitHub search returns at most 1000 results per query, so the script uses multiple queries and merges results.' }}</p>
 </div>
 <div class="panel">
-    <h2 style="margin-top:0;">Odświeżanie bazy</h2>
-    <p class="small muted">Wszystko na żądanie: pobieranie → metadane list → metadane narzędzi → przebudowa.
-    Nic nie działa w tle.</p>
-    <a href="/refresh" class="tag" style="display:inline-block;padding:0.5rem 1rem;">Przejdź do odświeżania →</a>
+    <h2 style="margin-top:0;">{{ 'Odświeżanie bazy' if lang == 'pl' else 'Database refresh' }}</h2>
+    <p class="small muted">{{ 'Wszystko na żądanie: pobieranie → metadane list → metadane narzędzi → przebudowa. Nic nie działa w tle.' if lang == 'pl' else 'Everything on demand: download → list metadata → tool metadata → rebuild. Nothing runs in the background.' }}</p>
+    <a href="/refresh" class="tag" style="display:inline-block;padding:0.5rem 1rem;">{{ 'Przejdź do odświeżania →' if lang == 'pl' else 'Go to refresh →' }}</a>
 </div>
 {% endblock %}
