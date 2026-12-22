@@ -299,6 +299,19 @@ class TestMCP(unittest.TestCase):
         self.assertIn("Catalog:", text)
         self.assertIn("acme/awesome-x", text)
 
+    def test_browse_list(self):
+        response = self._call("browse_list", {"list": "acme/awesome-x", "limit": 5})
+        text = response["result"]["content"][0]["text"]
+        self.assertIn("List: acme/awesome-x", text)
+        self.assertIn("1. tool", text)
+
+    def test_compare_tools(self):
+        response = self._call("compare_tools", {"tool_a": "tool0", "tool_b": "tool1"})
+        text = response["result"]["content"][0]["text"]
+        self.assertIn("Compare:", text)
+        self.assertIn("score", text)
+        self.assertIn("not a recommendation", text.lower())
+
     def test_serve_end_to_end(self):
         """Pełna pętla stdin → stdout."""
         requests = [

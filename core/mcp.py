@@ -186,6 +186,28 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "compare_tools",
+        "description": (
+            "Compare two tools by factual catalog signals (score, stars, lists/owners, freshness, descriptions). "
+            "Returns side-by-side metrics and score breakdowns. Use for comparison, not as a recommendation."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tool_a": {
+                    "type": "string",
+                    "description": "First tool name or URL.",
+                },
+                "tool_b": {
+                    "type": "string",
+                    "description": "Second tool name or URL.",
+                },
+            },
+            "required": ["tool_a", "tool_b"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -287,6 +309,8 @@ class MCPServer:
                 text = self._facets()
             elif name == "browse_list":
                 text = self._browse_list(arguments)
+            elif name == "compare_tools":
+                text = self._compare(arguments)
             else:
                 return self._error(request_id, -32602, f"Unknown tool: {name}")
         except Exception as exc:  # agent gets error text, not a traceback object
@@ -469,6 +493,59 @@ class MCPServer:
         parts.append("")
         for index, tool in enumerate(tools, 1):
             parts.append(_tool_line(index, tool))
+        return "\n".join(parts)
+
+    def _compare(self, args):
+        a = self._find(args.get("tool_a"))
+        b = self._find(args.get("tool_b"))
+        missing = []
+        if not a:
+            missing.append(str(args.get("tool_a") or "?"))
+        if not b:
+            missing.append(str(args.get("tool_b") or "?"))
+        if missing:
+            return "Tool not found: " + ", ".join(missing)
+        ea = self.db.explain(a) or {"score": a.get("score", 0), "parts": {}}
+        eb = self.db.explain(b) or {"score": b.get("score", 0), "parts": {}}
+
+        def name(t):
+            return untrusted.sanitize(t.get("name"), limit=120)[0] or "?"
+
+        def line(label, va, vb):
+            return f"- {label}: {va} | {vb}"
+
+        parts = [
+            f"Compare: {name(a)} vs {name(b)}",
+            line("URL", a.get("url", ""), b.get("url", "")),
+            line("score", f"{ea.get('score', 0):.1f}", f"{eb.get('score', 0):.1f}"),
+            line("stars", int(a.get("tool_stars") or 0), int(b.get("tool_stars") or 0)),
+            line("lists (consensus)", int(a.get("lists_count") or 0), int(b.get("lists_count") or 0)),
+            line("owners", int(a.get("owners_count") or 0), int(b.get("owners_count") or 0)),
+            line("source list stars", int(a.get("source_stars") or 0), int(b.get("source_stars") or 0)),
+            line("pushed", a.get("pushed_at") or "?", b.get("pushed_at") or "?"),
+            line("alive", a.get("alive"), b.get("alive")),
+            line("language", a.get("lang") or "?", b.get("lang") or "?"),
+            "",
+            "Score breakdown (points):",
+        ]
+        keys = ["consensus", "own_stars", "list_stars", "quality", "desc", "alive", "known"]
+        labels = {
+            "consensus": "consensus",
+            "own_stars": "own stars",
+            "list_stars": "source list stars",
+            "quality": "list quality",
+            "desc": "description",
+            "alive": "alive link",
+            "known": "metadata known",
+        }
+        for k in keys:
+            pa = ea.get("parts", {}).get(k, {})
+            pb = eb.get("parts", {}).get(k, {})
+            va = pa.get("points", 0)
+            vb = pb.get("points", 0)
+            parts.append(line(labels.get(k,k), f"{va:.1f}", f"{vb:.1f}"))
+        parts.append("")
+        parts.append("How to read: factual comparison only, not a recommendation.")
         return "\n".join(parts)
 
 
