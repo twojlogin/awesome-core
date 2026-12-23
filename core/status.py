@@ -235,7 +235,7 @@ def render(status, lang="pl"):
         lines.append("")
         has_enrich = any(s.get("id") == "enrich" for s in steps)
         if has_enrich:
-            lines.append("Quick: ./awesome refresh  |  Full (with enrich): ./awesome refresh --full" if not pl else "Szybko: ./awesome refresh  |  Pełne (z enrich): ./awesome refresh --full")
+            lines.append("Shortcut (instead of steps above): ./awesome refresh  |  Full (with enrich): ./awesome refresh --full" if not pl else "Skrót (zamiast kroków wyżej): ./awesome refresh  |  Pełne (z enrich): ./awesome refresh --full")
         else:
             lines.append("All at once: ./awesome refresh" if not pl else "Wszystko naraz: ./awesome refresh")
     else:
