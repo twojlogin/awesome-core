@@ -1405,24 +1405,23 @@ def cmd_catalog_audit(args):
     print("\nTo są wskazówki do ręcznego sprawdzenia, nie werdykt bezpieczeństwa." if pl else "\nThese are hints for manual review, not a security verdict.")
     print("Żaden skaner nie gwarantuje, że czegoś nie przepuści." if pl else "No scanner guarantees it won't miss something.")
 
-    if out:
-        path = Path(out)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        report = {
-            "category": "catalog-audit",
-            "min_tools": min_tools,
-            "suspicious_lists": lists,
-            "risky_links": risky,
-        }
-        if path.suffix.lower() == ".jsonl":
-            with path.open("w", encoding="utf-8") as fh:
-                for item in lists:
-                    fh.write(json.dumps({"category": "suspicious-list", **item}, ensure_ascii=False) + "\n")
-                for item in risky:
-                    fh.write(json.dumps({"category": "risky-link", **item}, ensure_ascii=False) + "\n")
-        else:
-            path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"{'Zapisano raport' if lang=='pl' else 'Saved report'}: {path}")
+    report = {
+        "category": "catalog-audit",
+        "min_tools": min_tools,
+        "suspicious_lists": lists,
+        "risky_links": risky,
+    }
+    save_path = Path(out) if out else (BASE_DIR / "data" / "audit_report.json")
+    save_path.parent.mkdir(parents=True, exist_ok=True)
+    if save_path.suffix.lower() == ".jsonl":
+        with save_path.open("w", encoding="utf-8") as fh:
+            for item in lists:
+                fh.write(json.dumps({"category": "suspicious-list", **item}, ensure_ascii=False) + "\n")
+            for item in risky:
+                fh.write(json.dumps({"category": "risky-link", **item}, ensure_ascii=False) + "\n")
+    else:
+        save_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"{'Zapisano raport' if lang=='pl' else 'Saved report'}: {save_path}")
     conn.close()
 
 
