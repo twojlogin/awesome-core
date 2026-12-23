@@ -1628,18 +1628,17 @@ def cmd_leaks(args=None):
         if len(hits) > 40:
             print((f"  ... i {len(hits) - 40} kolejnych") if pl else (f"  ... and {len(hits) - 40} more"))
 
-    if out:
-        path = Path(out)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        rows = [{"category": "leak", **hit} for hit in hits]
-        if path.suffix.lower() == ".jsonl":
-            with path.open("w", encoding="utf-8") as fh:
-                for row in rows:
-                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-        else:
-            path.write_text(json.dumps({"hits": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
-        pl = cli_is_pl()
-        print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
+    path = Path(out) if out else (BASE_DIR / "data" / "leaks_report.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [{"category": "leak", **hit} for hit in hits]
+    if path.suffix.lower() == ".jsonl":
+        with path.open("w", encoding="utf-8") as fh:
+            for row in rows:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    else:
+        path.write_text(json.dumps({"hits": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+    pl = cli_is_pl()
+    print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
 
 
 def cmd_export(fmt, out=None, limit=None, redact=False):
