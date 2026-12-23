@@ -1532,19 +1532,18 @@ def cmd_untrusted(args=None):
             print(f"      hash: {hit['content_hash']}  rules: {', '.join(hit['rule_ids'])}")
 
     out = _flag(args, "--out")
-    if out:
-        path = Path(out)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        rows = [{"category": "prompt-injection", **hit} for hit in hits]
-        if path.suffix.lower() == ".jsonl":
-            with path.open("w", encoding="utf-8") as fh:
-                for row in rows:
-                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-        else:
-            path.write_text(json.dumps({"scanned": tools, "open": len(open_hits), "reviewed": len(reviewed_hits), "hits": rows}, ensure_ascii=False, indent=2),
-                            encoding="utf-8")
-        pl = cli_is_pl()
-        print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
+    path = Path(out) if out else (BASE_DIR / "data" / "untrusted.jsonl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [{"category": "prompt-injection", **hit} for hit in hits]
+    if path.suffix.lower() == ".jsonl":
+        with path.open("w", encoding="utf-8") as fh:
+            for row in rows:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    else:
+        path.write_text(json.dumps({"scanned": tools, "open": len(open_hits), "reviewed": len(reviewed_hits), "hits": rows}, ensure_ascii=False, indent=2),
+                        encoding="utf-8")
+    pl = cli_is_pl()
+    print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
 
 
 def cmd_leaks(args=None):
