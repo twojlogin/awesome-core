@@ -65,6 +65,10 @@ class Validator:
         ).fetchall()
         if limit:
             rows = rows[: int(limit)]
+        total = len(rows)
+        if verbose:
+            pl = lang.is_pl()
+            print((f"  do sprawdzenia: {total} linków (nie-GitHub)" if pl else f"  to check: {total} links (non-GitHub)"), flush=True)
         checked = 0
         for row in rows:
             ok, reason = self._check_url(row["url"])
@@ -74,9 +78,9 @@ class Validator:
                 (alive, reason, row["url_norm"]),
             )
             checked += 1
-            if verbose and checked % 100 == 0:
+            if verbose and (checked % 25 == 0 or checked == total):
                 pl = lang.is_pl()
-                print(f"  sprawdzono {checked}/{len(rows)}" if pl else f"  checked {checked}/{len(rows)}", flush=True)
+                print(f"  sprawdzono {checked}/{total}" if pl else f"  checked {checked}/{total}", flush=True)
             time.sleep(0.05)
         self.conn.commit()
         return checked
