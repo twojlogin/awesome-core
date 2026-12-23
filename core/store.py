@@ -3,6 +3,7 @@
 
 import csv
 import json
+import os
 import re
 import sqlite3
 import time
@@ -193,6 +194,55 @@ REPO_BOOL_FIELDS = ("archived", "readme_downloaded", "is_fork")
 def db_path(data_dir=None):
     base = Path(data_dir) if data_dir else DATA_DIR
     return base / DB_FILE
+
+
+_LOCK_FD = None
+_LOCK_COUNT = 0
+
+
+class _WriteLock:
+    def __init__(self, data_dir=None):
+        base = Path(data_dir) if data_dir else DATA_DIR
+        base.mkdir(parents=True, exist_ok=True)
+        self.path = base / ".awesome-db.lock"
+
+    def __enter__(self):
+        global _LOCK_FD, _LOCK_COUNT
+        import fcntl
+        if _LOCK_COUNT > 0 and _LOCK_FD is not None:
+            _LOCK_COUNT += 1
+            return self
+        fd = open(self.path, "w", encoding="utf-8")
+        try:
+            fcntl.flock(fd.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            fd.close()
+            raise RuntimeError(
+                "Another awesome process is writing to the database. "
+                "Wait for it to finish or stop it, then retry."
+            )
+        fd.write(str(os.getpid()))
+        fd.flush()
+        _LOCK_FD = fd
+        _LOCK_COUNT = 1
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        global _LOCK_FD, _LOCK_COUNT
+        if _LOCK_COUNT > 0:
+            _LOCK_COUNT -= 1
+        if _LOCK_COUNT == 0 and _LOCK_FD is not None:
+            try:
+                import fcntl
+                fcntl.flock(_LOCK_FD.fileno(), fcntl.LOCK_UN)
+            finally:
+                _LOCK_FD.close()
+                _LOCK_FD = None
+        return False
+
+
+def write_lock(data_dir=None):
+    return _WriteLock(data_dir)
 
 
 def connect(data_dir=None, timeout=30.0, read_only=False):

@@ -1911,16 +1911,24 @@ def main():
     elif cmd in {"status", "stan"}:
         cmd_status(args)
     elif cmd in {"refresh", "odswiez"}:
-        cmd_refresh(args)
+        from core import store
+        with store.write_lock(BASE_DIR / "data"):
+            cmd_refresh(args)
     elif cmd in {"build", "rebuild"}:
-        sys.exit(cmd_build())
+        from core import store
+        with store.write_lock(BASE_DIR / "data"):
+            sys.exit(cmd_build())
     elif cmd == "enrich":
-        cmd_enrich(_flag_int(args, "--limit"))
+        from core import store
+        with store.write_lock(BASE_DIR / "data"):
+            cmd_enrich(_flag_int(args, "--limit"))
     elif cmd == "backfill":
-        cmd_backfill(_flag_int(args, "--limit"), force="--force" in args,
-                     only_missing="--only-missing" in args,
-                     loop="--loop" in args,
-                     sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0))
+        from core import store
+        with store.write_lock(BASE_DIR / "data"):
+            cmd_backfill(_flag_int(args, "--limit"), force="--force" in args,
+                         only_missing="--only-missing" in args,
+                         loop="--loop" in args,
+                         sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0))
     elif cmd == "test":
         sys.exit(cmd_test(args) or 0)
     elif cmd in {"selfcheck", "sprawdz-siebie"}:
@@ -1931,12 +1939,14 @@ def main():
     elif cmd in {"leaks", "secrets", "wycieki"}:
         cmd_leaks(args)
     elif cmd == "validate":
-        cmd_validate(
-            _flag_int(args, "--limit", None),
-            non_github="--non-github" in args,
-            loop="--loop" in args,
-            sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0),
-        )
+        from core import store
+        with store.write_lock(BASE_DIR / "data"):
+            cmd_validate(
+                _flag_int(args, "--limit", None),
+                non_github="--non-github" in args,
+                loop="--loop" in args,
+                sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0),
+            )
     elif cmd in {"doctor", "diagnostyka", "co-jest-nie-tak"}:
         sys.exit(cmd_doctor() or 0)
     elif cmd in {"download", "pobierz"}:
@@ -1945,7 +1955,9 @@ def main():
                       limit=_limit_from(args, None))
         else:
             # no arg: download missing READMEs (same as status suggests)
-            cmd_refresh(["download", "--skip-backfill", "--skip-enrich", "--skip-build"])
+            from core import store
+            with store.write_lock(BASE_DIR / "data"):
+                cmd_refresh(["download", "--skip-backfill", "--skip-enrich", "--skip-build"])
     elif cmd == "export" and args:
         # Nie: cmd_export(args[0], args[1] ...) — brało "--out" jako ścieżkę
         # i pisało plik o nazwie "--out" (171 MB) zamiast podanego miejsca.
