@@ -318,7 +318,7 @@ def main(argv=None):
             print(f"[*] {'Odroczonych (retry_after)' if lang.is_pl() else 'Deferred (retry_after)'}: {deferred}")
         pl = lang.is_pl()
         print(f"[*] {'Pliki w' if pl else 'Files in'}: {README_DIR}")
-        print("[*] Następne: ./awesome build   (a potem ./awesome backfill)" if pl else "[*] Next: ./awesome build   (then ./awesome backfill)")
+        print("[*] Następne: ./awesome refresh   (albo: ./awesome build && ./awesome backfill)" if pl else "[*] Next: ./awesome refresh   (or: ./awesome build && ./awesome backfill)")
     return status
 
 
