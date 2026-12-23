@@ -1939,9 +1939,13 @@ def main():
         )
     elif cmd in {"doctor", "diagnostyka", "co-jest-nie-tak"}:
         sys.exit(cmd_doctor() or 0)
-    elif cmd in {"download", "pobierz"} and args:
-        cmd_topic(args[0], wide="--narrow" not in args,
-                  limit=_limit_from(args, None))
+    elif cmd in {"download", "pobierz"}:
+        if args:
+            cmd_topic(args[0], wide="--narrow" not in args,
+                      limit=_limit_from(args, None))
+        else:
+            # no arg: download missing READMEs (same as status suggests)
+            cmd_refresh(["download", "--skip-backfill", "--skip-enrich", "--skip-build"])
     elif cmd == "export" and args:
         # Nie: cmd_export(args[0], args[1] ...) — brało "--out" jako ścieżkę
         # i pisało plik o nazwie "--out" (171 MB) zamiast podanego miejsca.

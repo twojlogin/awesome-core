@@ -102,7 +102,7 @@ def collect(data_dir=None, lang="pl"):
             "label": "Pobrać brakujące README" if pl else "Download missing READMEs",
             "why": (f"{lists_total - readmes} list bez lokalnej kopii README"
                    if pl else f"{lists_total - readmes} lists without a local README copy"),
-            "command": "./awesome download",
+            "command": "./awesome refresh --download",
         })
     if lists_no_meta:
         steps.append({
