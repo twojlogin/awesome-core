@@ -13,7 +13,7 @@ if [ -f "$PID_FILE" ]; then
   if [ -n "${PID:-}" ] && kill -0 "$PID" 2>/dev/null; then
     echo "Web UI już działa (PID $PID)."
     echo "Log: $LOG_FILE"
-    echo "Status: ./status.sh"
+    echo "Status: ./web-status.sh"
     exit 0
   fi
   rm -f "$PID_FILE"
@@ -40,8 +40,8 @@ if kill -0 "$PID" 2>/dev/null; then
     echo "URL: sprawdź log (jeszcze się uruchamia): $LOG_FILE"
   fi
   echo "Log: $LOG_FILE"
-  echo "Zatrzymaj: ./stop.sh"
-  echo "Status: ./status.sh"
+  echo "Zatrzymaj: ./web-stop.sh"
+  echo "Status: ./web-status.sh"
 else
   echo "Proces zakończył się od razu. Ostatnie linie logu:"
   tail -n 40 "$LOG_FILE" || true

@@ -70,19 +70,23 @@ class Validator:
             pl = lang.is_pl()
             print((f"  do sprawdzenia: {total} linków (nie-GitHub)" if pl else f"  to check: {total} links (non-GitHub)"), flush=True)
         checked = 0
-        for row in rows:
-            ok, reason = self._check_url(row["url"])
-            alive = None if ok is None else (1 if ok else 0)
-            self.conn.execute(
-                "UPDATE tools SET alive=?, alive_reason=? WHERE url_norm=?",
-                (alive, reason, row["url_norm"]),
-            )
-            checked += 1
-            if verbose and (checked % 25 == 0 or checked == total):
-                pl = lang.is_pl()
-                print(f"  sprawdzono {checked}/{total}" if pl else f"  checked {checked}/{total}", flush=True)
-            time.sleep(0.05)
-        self.conn.commit()
+        try:
+            for row in rows:
+                ok, reason = self._check_url(row["url"])
+                alive = None if ok is None else (1 if ok else 0)
+                self.conn.execute(
+                    "UPDATE tools SET alive=?, alive_reason=? WHERE url_norm=?",
+                    (alive, reason, row["url_norm"]),
+                )
+                checked += 1
+                if verbose and (checked % 25 == 0 or checked == total):
+                    pl = lang.is_pl()
+                    print(f"  sprawdzono {checked}/{total}" if pl else f"  checked {checked}/{total}", flush=True)
+                if checked % 25 == 0:
+                    self.conn.commit()
+                time.sleep(0.05)
+        finally:
+            self.conn.commit()
         return checked
 
     @staticmethod
