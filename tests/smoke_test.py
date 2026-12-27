@@ -2185,3 +2185,127 @@ class TestLeaks(unittest.TestCase):
             extra=[(r"\bacme_SECRET_[A-Za-z0-9]+\b", "Acme token")],
         )
         self.assertTrue(any(k == "Acme token" for k, _ in hits))
+
+
+class TestValidatorNonGithub(unittest.TestCase):
+    def test_non_github_picks_never_attempted_first(self):
+        """Regresja: validate --non-github brał te same niepewne linki od nowa
+        (ten sam top-score batch), zamiast dopisywać postęp. Nigdy niepróbowane
+        muszą iść przed rekordami z niepewną poprzednią próbą."""
+        from core.validator import Validator
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            conn = store.connect(td)
+            # już próbowany, niepewny (wyższy score)
+            conn.execute(
+                "INSERT INTO tools(name,name_norm,url,url_norm,host,score,alive,alive_reason) "
+                "VALUES('Old','old','https://old.example/a','old.example/a','old.example',100,NULL,'http_403')"
+            )
+            # nigdy niepróbowany (niższy score, ale ma być pierwszy)
+            conn.execute(
+                "INSERT INTO tools(name,name_norm,url,url_norm,host,score,alive,alive_reason) "
+                "VALUES('New','new','https://new.example/b','new.example/b','new.example',1,NULL,'')"
+            )
+            conn.commit()
+            conn.close()
+
+            v = Validator(data_dir=td)
+            calls = []
+
+            def fake_check(url):
+                calls.append(url)
+                return True, "ok"
+
+            v._check_url = fake_check
+            checked = v._validate_non_github(limit=1, verbose=False)
+            self.assertEqual(checked, 1)
+            self.assertEqual(calls, ["https://new.example/b"])
+
+    def test_status_counts_all_unknown_nongithub(self):
+        """Status ma pokazywać realny backlog linków spoza GitHuba (alive IS NULL),
+        także te z niepewną poprzednią próbą — bez ukrywania."""
+        from core import status as status_mod
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            conn = store.connect(td)
+            conn.execute(
+                "INSERT INTO tools(name,name_norm,url,url_norm,host,alive,alive_reason) "
+                "VALUES('A','a','https://example.com/a','example.com/a','example.com',NULL,'')"
+            )
+            conn.execute(
+                "INSERT INTO tools(name,name_norm,url,url_norm,host,alive,alive_reason) "
+                "VALUES('B','b','https://example.com/b','example.com/b','example.com',NULL,'http_403')"
+            )
+            conn.commit()
+            conn.close()
+            st = status_mod.collect(data_dir=td, lang="en")
+            self.assertEqual(st["unknown_nongithub"], 2)
+
+    def test_non_github_retries_and_saves_retry_file(self):
+        """Przy błędzie ma spróbować 3 razy, a nierozwiązane zapisać do pliku
+        retry i przeskanować jeszcze raz po głównym przebiegu."""
+        from core.validator import Validator
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            conn = store.connect(td)
+            conn.execute(
+                "INSERT INTO tools(name,name_norm,url,url_norm,host,alive,alive_reason) "
+                "VALUES('A','a','https://example.com/a','example.com/a','example.com',NULL,'')"
+            )
+            conn.commit()
+            conn.close()
+
+            v = Validator(data_dir=td)
+            calls = []
+
+            def fake_check(url):
+                calls.append(url)
+                # pierwsze 3 próby (główny przebieg) błędne, 4-ta (retry pass) udana
+                if len(calls) <= 3:
+                    return None, "error"
+                return True, "ok"
+
+            v._check_url = fake_check
+            with mock.patch("core.validator.time.sleep"):
+                checked = v._validate_non_github(limit=200, verbose=False)
+
+            self.assertEqual(checked, 1)
+            # 3 próby w głównym przebiegu + 1 udana w ponownym skanie
+            self.assertEqual(len(calls), 4)
+            row = store.connect(td).execute(
+                "SELECT alive, alive_reason FROM tools WHERE url_norm='example.com/a'"
+            ).fetchone()
+            self.assertEqual(row["alive"], 1)
+            self.assertEqual(row["alive_reason"], "ok")
+            # plik retry istnieje i jest pusty (wszystko rozwiązane)
+            retry = json.loads((td / "validate_retry.json").read_text(encoding="utf-8"))
+            self.assertEqual(retry, [])
+
+    def test_non_github_unresolved_saved_to_retry_file(self):
+        """Nierozwiązane po 3 próbach i ponownym skanie zostają w pliku retry."""
+        from core.validator import Validator
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            conn = store.connect(td)
+            conn.execute(
+                "INSERT INTO tools(name,name_norm,url,url_norm,host,alive,alive_reason) "
+                "VALUES('A','a','https://example.com/a','example.com/a','example.com',NULL,'')"
+            )
+            conn.commit()
+            conn.close()
+
+            v = Validator(data_dir=td)
+            calls = []
+            v._check_url = lambda url: calls.append(url) or (None, "http_500")
+            with mock.patch("core.validator.time.sleep"):
+                v._validate_non_github(limit=200, verbose=False)
+
+            # 3 próby główne + 3 próby w retry pass
+            self.assertEqual(len(calls), 6)
+            retry = json.loads((td / "validate_retry.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(retry), 1)
+            self.assertEqual(retry[0]["url_norm"], "example.com/a")
+            self.assertEqual(retry[0]["resolved"], False)
