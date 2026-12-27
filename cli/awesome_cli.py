@@ -1645,11 +1645,13 @@ def cmd_leaks(args=None):
     for hit in hits:
         k = hit.get("kind", "unknown")
         by_kind[k] = by_kind.get(k, 0) + 1
-    score = max(0, 100 - min(100, len(hits)))
+    score = max(0, 100 - 15 * len(by_kind) - min(40, len(hits)))
+    ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     stats_path = BASE_DIR / "data" / "leaks_stats.jsonl"
     stat = {
-        "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "ts": ts,
         "total_hits": len(hits),
+        "kinds": len(by_kind),
         "by_kind": by_kind,
         "score_0_100": score,
     }
@@ -1659,7 +1661,8 @@ def cmd_leaks(args=None):
     print(f"  {'Wskaźnik higieny' if pl else 'Hygiene score'}: {score}/100")
 
     # draft do ręcznego zgłoszenia (bez sekretów/adresów/tokenów) — nie wysyłamy automatycznie
-    draft_path = BASE_DIR / "data" / "leak_owner_draft.md"
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+    draft_path = BASE_DIR / "data" / f"leak_owner_draft_{stamp}.md"
     draft = (
         "# Draft zgłoszenia (do ręcznego wysłania)\n\n"
         "To jest szablon. Nie wysyłaj automatycznie. Uzupełnij miejsca w nawiasach.\n"
@@ -1667,7 +1670,9 @@ def cmd_leaks(args=None):
         "## Co\n"
         "- Wykryto możliwy wyciek sekretu (heurystyka, wymaga ręcznej weryfikacji).\n"
         f"- Liczba trafień (lokalnie): {len(hits)}\n"
-        f"- Wskaźnik higieny: {score}/100\n\n"
+        f"- Liczba kategorii: {len(by_kind)}\n"
+        f"- Wskaźnik higieny: {score}/100\n"
+        f"- Czas skanu (UTC): {ts}\n\n"
         "## Gdzie\n"
         "- [repo/właściciel]\n"
         "- [plik/ścieżka lub zakres]\n"
