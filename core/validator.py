@@ -95,20 +95,23 @@ class Validator:
                     print(f"    {n:>5}  {h}", flush=True)
         checked = 0
         deferred = []
-        last_host = None
+        host_last = {}
+        host_gap = 2.0
         try:
             for row in rows:
                 host = (row["host"] or langmap.host_of(row["url"]) or "")
-                if host and host == last_host:
-                    time.sleep(1.0)
+                if host:
+                    wait = host_gap - (time.time() - host_last.get(host, 0.0))
+                    if wait > 0:
+                        time.sleep(wait)
                 ok, reason = self._check_one(row["url_norm"], row["url"], checked + 1, total, verbose)
                 if ok is None:
                     deferred.append({"url_norm": row["url_norm"], "url": row["url"], "reason": reason})
                 checked += 1
-                last_host = host
+                host_last[host] = time.time()
                 if checked % 25 == 0:
                     self.conn.commit()
-                time.sleep(0.3)
+                time.sleep(0.2)
             if deferred:
                 self._save_retry_file(deferred)
                 if verbose:
