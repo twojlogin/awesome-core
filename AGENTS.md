@@ -77,6 +77,15 @@ z repozytoriami, nie nazywamy 3 206 martwych repo „udanymi". `status` mówi
 „repozytoriów do odpytania", nie „narzędzi bez gwiazdek" — bo ponad 75 tys. wpisów to
 artykuły i filmy, których gwiazdek nie da się mieć.
 
+**11. Wycieki i sekrety — zawsze na uwadze.** Każdy skan (`./awesome leaks`,
+configi, logi, dane z cudzych list) traktujemy jako potencjalne źródło wycieku.
+Nie wklejamy tokenów/sekretów/adresów do logów, issue, commita ani czatu —
+tylko maskujemy i liczby. Jeśli coś wygląda na realny wyciek, właściciela
+informujemy skrupulatnie i minimalnie (co/gdzie/kiedy, bez wartości sekretu),
+żeby dało się to naprawić bez rozlewania dalej. Ewentualne „automatyczne"
+statystyki trzymamy tylko liczbowe (ile znaleziono, ile zgłoszono, ile
+zamknięto) — bez nazw, tokenów, adresów i surowych danych.
+
 ## Git i tożsamość
 
 - Autor: `Arek <twojlogin@users.noreply.github.com>`
