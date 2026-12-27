@@ -127,10 +127,62 @@ class Validator:
     def retry_file(self):
         return self.data_dir / "validate_retry.json"
 
+    def _load_retry_file(self):
+        if not self.retry_file.exists():
+            return []
+        try:
+            data = json.loads(self.retry_file.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+        return data if isinstance(data, list) else []
+
     def _save_retry_file(self, items):
+        # merge po url_norm, bez kasowania poprzednich odłożonych
+        merged = {}
+        for item in self._load_retry_file():
+            key = item.get("url_norm") or item.get("url")
+            if key:
+                merged[key] = item
+        for item in items:
+            key = item.get("url_norm") or item.get("url")
+            if key:
+                merged[key] = item
+        # zostaw tylko nierozwiązane
+        merged = [v for v in merged.values() if not v.get("resolved")]
         self.retry_file.write_text(
-            json.dumps(items, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
+
+    def retry_deferred(self, limit=None, verbose=True):
+        items = self._load_retry_file()
+        if limit:
+            items = items[: int(limit)]
+        total = len(items)
+        if verbose:
+            pl = lang.is_pl()
+            print((f"  do ponowienia: {total} linków z {self.retry_file.name}" if pl else f"  to retry: {total} links from {self.retry_file.name}"), flush=True)
+        checked = 0
+        host_last = {}
+        host_gap = 2.0
+        try:
+            for item in items:
+                host = langmap.host_of(item.get("url", "")) or ""
+                if host:
+                    wait = host_gap - (time.time() - host_last.get(host, 0.0))
+                    if wait > 0:
+                        time.sleep(wait)
+                ok, reason = self._check_one(item.get("url_norm", ""), item.get("url", ""), checked + 1, total, verbose, prefix="retry")
+                item["resolved"] = ok is not None
+                item["reason"] = reason
+                checked += 1
+                host_last[host] = time.time()
+                if checked % 25 == 0:
+                    self.conn.commit()
+                time.sleep(0.2)
+            self._save_retry_file(items)
+        finally:
+            self.conn.commit()
+        return checked
 
     def _check_one(self, url_norm, url, index, total, verbose, prefix=""):
         pl = lang.is_pl()

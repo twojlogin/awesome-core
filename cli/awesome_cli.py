@@ -1351,6 +1351,14 @@ def cmd_validate_report(args=None):
     show("Top domeny niepewne:" if pl else "Top unknown domains:", report.get("unknown_hosts", []))
 
 
+def cmd_validate_retry(limit=None):
+    from core.validator import Validator
+    v = Validator()
+    checked = v.retry_deferred(limit=limit, verbose=True)
+    pl = cli_is_pl()
+    print((f"\nPonowiono: {checked}") if pl else (f"\nRetried: {checked}"))
+
+
 def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
     from core.validator import Validator
 
@@ -2017,12 +2025,15 @@ def main():
         else:
             from core import store
             with store.write_lock(BASE_DIR / "data"):
-                cmd_validate(
-                    _flag_int(args, "--limit", None),
-                    non_github="--non-github" in args,
-                    loop="--loop" in args,
-                    sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0),
-                )
+                if "--retry" in args:
+                    cmd_validate_retry(_flag_int(args, "--limit", None))
+                else:
+                    cmd_validate(
+                        _flag_int(args, "--limit", None),
+                        non_github="--non-github" in args,
+                        loop="--loop" in args,
+                        sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0),
+                    )
     elif cmd in {"doctor", "diagnostyka", "co-jest-nie-tak"}:
         sys.exit(cmd_doctor() or 0)
     elif cmd in {"download", "pobierz"}:
