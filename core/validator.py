@@ -131,10 +131,24 @@ class Validator:
             "UPDATE tools SET alive=?, alive_reason=? WHERE url_norm=?",
             (alive, reason, url_norm),
         )
+        self._log_nongithub(url_norm, url, alive, reason)
         if verbose:
             mark = "OK" if alive == 1 else ("dead" if alive == 0 else "?")
             print(f"           -> {mark} ({reason})", flush=True)
         return ok, reason
+
+    def _log_nongithub(self, url_norm, url, alive, reason):
+        row = {
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "url": url,
+            "url_norm": url_norm,
+            "host": langmap.host_of(url),
+            "alive": alive,
+            "reason": reason,
+        }
+        path = self.data_dir / "validate_nongithub.jsonl"
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     def _check_with_retries(self, url, attempts=3, delay=1.0, verbose=False):
         last = (None, "error")
