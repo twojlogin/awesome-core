@@ -1325,6 +1325,32 @@ def cmd_backfill(limit=None, force=False, only_missing=False, loop=False, sleep_
             break
 
 
+def cmd_validate_report(args=None):
+    from core.validator import summarize_nongithub_log
+    args = list(args or [])
+    top = _int_arg(_flag(args, "--top"), 15, 1)
+    report = summarize_nongithub_log(data_dir=BASE_DIR / "data", top=top)
+    pl = cli_is_pl()
+    if not report.get("ready"):
+        print(("Brak logu: " + report.get("path", "")) if pl else ("No log: " + report.get("path", "")))
+        print("Uruchom: ./awesome validate --non-github --limit 200" if pl else "Run: ./awesome validate --non-github --limit 200")
+        return
+    print(("\nPodsumowanie logu non-GitHub (same liczby):") if pl else ("\nNon-GitHub log summary (numbers only):"))
+    print(f"  plik: {report['path']}")
+    print(f"  sprawdzeń w logu: {report['total']}")
+    print(f"  OK: {report['alive']}  dead: {report['dead']}  niepewne: {report['unknown']}")
+    def show(title, items):
+        if not items:
+            return
+        print(f"\n{title}")
+        for it in items:
+            print(f"  {it['count']:>6}  {it['name']}")
+    show("Top powody:" if pl else "Top reasons:", report.get("reasons", []))
+    show("Top domeny:" if pl else "Top domains:", report.get("hosts", []))
+    show("Top domeny dead:" if pl else "Top dead domains:", report.get("dead_hosts", []))
+    show("Top domeny niepewne:" if pl else "Top unknown domains:", report.get("unknown_hosts", []))
+
+
 def cmd_validate(limit=None, non_github=False, loop=False, sleep_s=1):
     from core.validator import Validator
 
@@ -1986,14 +2012,17 @@ def main():
     elif cmd in {"leaks", "secrets", "wycieki"}:
         cmd_leaks(args)
     elif cmd == "validate":
-        from core import store
-        with store.write_lock(BASE_DIR / "data"):
-            cmd_validate(
-                _flag_int(args, "--limit", None),
-                non_github="--non-github" in args,
-                loop="--loop" in args,
-                sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0),
-            )
+        if "--report" in args:
+            cmd_validate_report(args)
+        else:
+            from core import store
+            with store.write_lock(BASE_DIR / "data"):
+                cmd_validate(
+                    _flag_int(args, "--limit", None),
+                    non_github="--non-github" in args,
+                    loop="--loop" in args,
+                    sleep_s=_int_arg(_flag(args, "--sleep"), 1, 0),
+                )
     elif cmd in {"doctor", "diagnostyka", "co-jest-nie-tak"}:
         sys.exit(cmd_doctor() or 0)
     elif cmd in {"download", "pobierz"}:

@@ -246,3 +246,56 @@ class Validator:
                 (limit,),
             )
         ]
+
+
+def summarize_nongithub_log(data_dir=None, top=15):
+    """Podsumowanie logu validate_nongithub.jsonl (same liczby)."""
+    from collections import Counter
+    base = Path(data_dir) if data_dir else BASE_DIR / "data"
+    path = base / "validate_nongithub.jsonl"
+    if not path.exists():
+        return {"ready": False, "path": str(path), "total": 0}
+
+    total = alive_n = dead_n = unknown_n = 0
+    reasons = Counter()
+    hosts = Counter()
+    dead_hosts = Counter()
+    unknown_hosts = Counter()
+    for line in path.open("r", encoding="utf-8", errors="replace"):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            row = json.loads(line)
+        except Exception:
+            continue
+        total += 1
+        host = row.get("host") or "?"
+        reason = row.get("reason") or "?"
+        alive = row.get("alive")
+        hosts[host] += 1
+        reasons[reason] += 1
+        if alive == 1:
+            alive_n += 1
+        elif alive == 0:
+            dead_n += 1
+            dead_hosts[host] += 1
+        else:
+            unknown_n += 1
+            unknown_hosts[host] += 1
+
+    def top_items(counter):
+        return [{"name": k, "count": v} for k, v in counter.most_common(top)]
+
+    return {
+        "ready": True,
+        "path": str(path),
+        "total": total,
+        "alive": alive_n,
+        "dead": dead_n,
+        "unknown": unknown_n,
+        "reasons": top_items(reasons),
+        "hosts": top_items(hosts),
+        "dead_hosts": top_items(dead_hosts),
+        "unknown_hosts": top_items(unknown_hosts),
+    }
