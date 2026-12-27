@@ -60,7 +60,7 @@ class Validator:
 
     def _validate_non_github(self, limit=None, verbose=True):
         rows = self.conn.execute(
-            "SELECT url_norm, url FROM tools WHERE url_norm NOT LIKE 'github.com/%'"
+            "SELECT url_norm, url, host FROM tools WHERE url_norm NOT LIKE 'github.com/%'"
             " AND alive IS NULL ORDER BY (alive_reason = '') DESC, score DESC"
         ).fetchall()
         if limit:
@@ -69,6 +69,15 @@ class Validator:
         if verbose:
             pl = lang.is_pl()
             print((f"  do sprawdzenia: {total} linków (nie-GitHub)" if pl else f"  to check: {total} links (non-GitHub)"), flush=True)
+            hosts = {}
+            for r in rows:
+                h = (r["host"] or langmap.host_of(r["url"]) or "?")
+                hosts[h] = hosts.get(h, 0) + 1
+            top = sorted(hosts.items(), key=lambda x: (-x[1], x[0]))[:10]
+            if len(top) > 1:
+                print(("  top domeny w tej partii:" if pl else "  top domains in this batch:"), flush=True)
+                for h, n in top:
+                    print(f"    {n:>5}  {h}", flush=True)
         checked = 0
         deferred = []
         try:
