@@ -1640,6 +1640,21 @@ def cmd_leaks(args=None):
     pl = cli_is_pl()
     print(f"  {'Zapisano raport' if pl else 'Saved report'}: {path}")
 
+    # statystyki liczbowe (bez nazw/tokenów/adresów/surowych danych)
+    by_kind = {}
+    for hit in hits:
+        k = hit.get("kind", "unknown")
+        by_kind[k] = by_kind.get(k, 0) + 1
+    stats_path = BASE_DIR / "data" / "leaks_stats.jsonl"
+    stat = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "total_hits": len(hits),
+        "by_kind": by_kind,
+    }
+    with stats_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(stat, ensure_ascii=False) + "\n")
+    print(f"  {'Zapisano statystyki (same liczby)' if pl else 'Saved stats (numbers only)'}: {stats_path}")
+
 
 def cmd_export(fmt, out=None, limit=None, redact=False):
     from core import store
