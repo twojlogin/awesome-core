@@ -1645,15 +1645,45 @@ def cmd_leaks(args=None):
     for hit in hits:
         k = hit.get("kind", "unknown")
         by_kind[k] = by_kind.get(k, 0) + 1
+    score = max(0, 100 - min(100, len(hits)))
     stats_path = BASE_DIR / "data" / "leaks_stats.jsonl"
     stat = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "total_hits": len(hits),
         "by_kind": by_kind,
+        "score_0_100": score,
     }
     with stats_path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(stat, ensure_ascii=False) + "\n")
     print(f"  {'Zapisano statystyki (same liczby)' if pl else 'Saved stats (numbers only)'}: {stats_path}")
+    print(f"  {'Wskaźnik higieny' if pl else 'Hygiene score'}: {score}/100")
+
+    # draft do ręcznego zgłoszenia (bez sekretów/adresów/tokenów) — nie wysyłamy automatycznie
+    draft_path = BASE_DIR / "data" / "leak_owner_draft.md"
+    draft = (
+        "# Draft zgłoszenia (do ręcznego wysłania)\n\n"
+        "To jest szablon. Nie wysyłaj automatycznie. Uzupełnij miejsca w nawiasach.\n"
+        "Nie wklejaj wartości sekretu/tokena.\n\n"
+        "## Co\n"
+        "- Wykryto możliwy wyciek sekretu (heurystyka, wymaga ręcznej weryfikacji).\n"
+        f"- Liczba trafień (lokalnie): {len(hits)}\n"
+        f"- Wskaźnik higieny: {score}/100\n\n"
+        "## Gdzie\n"
+        "- [repo/właściciel]\n"
+        "- [plik/ścieżka lub zakres]\n"
+        "- [data wykrycia]\n\n"
+        "## Dlaczego to ważne\n"
+        "- Sekret w publicznym miejscu może zostać przejęty przez osoby trzecie.\n\n"
+        "## Proponowana naprawa\n"
+        "1. Unieważnić/rotować sekret.\n"
+        "2. Usunąć sekret z historii/pliku (jeśli potwierdzony).\n"
+        "3. Zastąpić sekret zmienną środowiskową / managerem sekretów.\n"
+        "4. Potwierdzić naprawę.\n\n"
+        "## Uwaga\n"
+        "- Ten draft nie zawiera sekretów, tokenów ani surowych adresów.\n"
+    )
+    draft_path.write_text(draft, encoding="utf-8")
+    print(f"  {'Zapisano draft zgłoszenia (bez auto-wysyłki)' if pl else 'Saved report draft (no auto-send)'}: {draft_path}")
 
 
 def cmd_export(fmt, out=None, limit=None, redact=False):
