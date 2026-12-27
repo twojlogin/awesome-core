@@ -116,7 +116,7 @@ class Validator:
         if verbose:
             label = "sprawdzam" if pl else "checking"
             print(f"  [{index}/{total}] {tag}{label}: {url}", flush=True)
-        ok, reason = self._check_with_retries(url)
+        ok, reason = self._check_with_retries(url, verbose=verbose)
         alive = None if ok is None else (1 if ok else 0)
         self.conn.execute(
             "UPDATE tools SET alive=?, alive_reason=? WHERE url_norm=?",
@@ -127,7 +127,7 @@ class Validator:
             print(f"           -> {mark} ({reason})", flush=True)
         return ok, reason
 
-    def _check_with_retries(self, url, attempts=3, delay=1.0):
+    def _check_with_retries(self, url, attempts=3, delay=1.0, verbose=False):
         last = (None, "error")
         for i in range(attempts):
             ok, reason = self._check_url(url)
@@ -135,6 +135,11 @@ class Validator:
                 return ok, reason
             last = (None, reason)
             if i + 1 < attempts:
+                if verbose:
+                    pl = lang.is_pl()
+                    msg = (f"           ... próba {i + 1}/{attempts} nieudana ({reason}), ponawiam"
+                           if pl else f"           ... attempt {i + 1}/{attempts} failed ({reason}), retrying")
+                    print(msg, flush=True)
                 time.sleep(delay)
         return last
 
