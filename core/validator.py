@@ -61,10 +61,25 @@ class Validator:
     def _validate_non_github(self, limit=None, verbose=True):
         rows = self.conn.execute(
             "SELECT url_norm, url, host FROM tools WHERE url_norm NOT LIKE 'github.com/%'"
-            " AND alive IS NULL ORDER BY (alive_reason = '') DESC, score DESC"
+            " AND alive IS NULL AND alive_reason = '' ORDER BY score DESC"
         ).fetchall()
         if limit:
             rows = rows[: int(limit)]
+        # rozłóż tę samą domenę, żeby nie napierdalać w jeden host pod rząd
+        by_host = {}
+        for r in rows:
+            h = (r["host"] or langmap.host_of(r["url"]) or "")
+            by_host.setdefault(h, []).append(r)
+        interleaved = []
+        queues = list(by_host.values())
+        while queues:
+            next_q = []
+            for q in queues:
+                interleaved.append(q.pop(0))
+                if q:
+                    next_q.append(q)
+            queues = next_q
+        rows = interleaved
         total = len(rows)
         if verbose:
             pl = lang.is_pl()
@@ -80,32 +95,27 @@ class Validator:
                     print(f"    {n:>5}  {h}", flush=True)
         checked = 0
         deferred = []
+        last_host = None
         try:
             for row in rows:
+                host = (row["host"] or langmap.host_of(row["url"]) or "")
+                if host and host == last_host:
+                    time.sleep(1.0)
                 ok, reason = self._check_one(row["url_norm"], row["url"], checked + 1, total, verbose)
                 if ok is None:
                     deferred.append({"url_norm": row["url_norm"], "url": row["url"], "reason": reason})
                 checked += 1
+                last_host = host
                 if checked % 25 == 0:
                     self.conn.commit()
-                time.sleep(0.05)
+                time.sleep(0.3)
             if deferred:
                 self._save_retry_file(deferred)
                 if verbose:
                     pl = lang.is_pl()
-                    msg = (f"  ponawiam {len(deferred)} linków z błędem (zapisane też do {self.retry_file.name})"
-                           if pl else f"  retrying {len(deferred)} failed links (also saved to {self.retry_file.name})")
+                    msg = (f"  odłożone na później (bez ponawiania w kółko): {len(deferred)} → {self.retry_file.name}"
+                           if pl else f"  deferred for later (no retry loop): {len(deferred)} → {self.retry_file.name}")
                     print(msg, flush=True)
-                for i, item in enumerate(deferred, 1):
-                    ok, reason = self._check_one(item["url_norm"], item["url"], i, len(deferred), verbose, prefix="retry")
-                    if ok is not None:
-                        item["resolved"] = True
-                        item["reason"] = reason
-                    else:
-                        item["resolved"] = False
-                        item["reason"] = reason
-                    time.sleep(0.05)
-                self._save_retry_file([d for d in deferred if not d.get("resolved")])
         finally:
             self.conn.commit()
         return checked
@@ -125,7 +135,7 @@ class Validator:
         if verbose:
             label = "sprawdzam" if pl else "checking"
             print(f"  [{index}/{total}] {tag}{label}: {url}", flush=True)
-        ok, reason = self._check_with_retries(url, verbose=verbose)
+        ok, reason = self._check_url(url)
         alive = None if ok is None else (1 if ok else 0)
         self.conn.execute(
             "UPDATE tools SET alive=?, alive_reason=? WHERE url_norm=?",
@@ -149,22 +159,6 @@ class Validator:
         path = self.data_dir / "validate_nongithub.jsonl"
         with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-    def _check_with_retries(self, url, attempts=3, delay=1.0, verbose=False):
-        last = (None, "error")
-        for i in range(attempts):
-            ok, reason = self._check_url(url)
-            if ok is not None:
-                return ok, reason
-            last = (None, reason)
-            if i + 1 < attempts:
-                if verbose:
-                    pl = lang.is_pl()
-                    msg = (f"           ... próba {i + 1}/{attempts} nieudana ({reason}), ponawiam"
-                           if pl else f"           ... attempt {i + 1}/{attempts} failed ({reason}), retrying")
-                    print(msg, flush=True)
-                time.sleep(delay)
-        return last
 
     @staticmethod
     def _check_url(url):

@@ -38,7 +38,7 @@ def collect(data_dir=None, lang="pl"):
         "github_no_meta, COALESCE(SUM(alive=1), 0) alive, "
         "COALESCE(SUM(alive=0), 0) dead, "
         "COALESCE(SUM(alive IS NULL), 0) unknown, "
-        "COALESCE(SUM(alive IS NULL AND url_norm NOT LIKE 'github.com/%'), 0) unknown_nongithub "
+        "COALESCE(SUM(alive IS NULL AND alive_reason = '' AND url_norm NOT LIKE 'github.com/%'), 0) unknown_nongithub "
         "FROM tools"
     ).fetchone()
     mentions = conn.execute("SELECT COUNT(*) FROM tool_mentions").fetchone()[0]
