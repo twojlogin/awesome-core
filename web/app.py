@@ -607,11 +607,12 @@ def fetch_readme(owner, name):
     if not REPO_PART_RE.fullmatch(owner) or not REPO_PART_RE.fullmatch(name):
         return False, "Nieprawidłowa nazwa repozytorium"
     readme_file = safe_readme_path(README_DIR, owner, name)
-    if readme_file is None:
+    root = README_DIR.resolve()
+    if readme_file is None or readme_file.parent != root:
         return False, "Nieprawidłowa nazwa repozytorium"
     if readme_file.exists():
         return True, "Już pobrane"
-    readme_file.parent.mkdir(parents=True, exist_ok=True)
+    root.mkdir(parents=True, exist_ok=True)
     full = f"{owner}/{name}"
     for branch in ("main", "master"):
         try:
