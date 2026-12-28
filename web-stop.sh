@@ -22,6 +22,18 @@ if ! kill -0 "$PID" 2>/dev/null; then
   exit 0
 fi
 
+if [ -r "/proc/$PID/cmdline" ]; then
+  CMDLINE="$(tr '\0' ' ' < "/proc/$PID/cmdline" 2>/dev/null || true)"
+  case "$CMDLINE" in
+    *awesome*web*|*web/app.py*) ;;
+    *)
+      rm -f "$PID_FILE"
+      echo "PID $PID nie wygląda na awesome-core web. Usunąłem stary PID file."
+      exit 1
+      ;;
+  esac
+fi
+
 echo "Zatrzymuję web UI (PID $PID)..."
 kill "$PID" 2>/dev/null || true
 

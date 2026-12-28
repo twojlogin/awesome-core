@@ -13,4 +13,12 @@ for arg in "$@"; do
     *) ;;                          # liczba: stary format, ignorujemy
   esac
 done
-exec python3 "$HERE/core/fetcher.py" ${ARGS[@]+"${ARGS[@]}"}
+if command -v python3 >/dev/null 2>&1; then
+  PY=python3
+elif command -v python >/dev/null 2>&1; then
+  PY=python
+else
+  echo "Nie widzę Pythona. Zainstaluj Python 3.8+ i spróbuj ponownie." >&2
+  exit 1
+fi
+exec "$PY" "$HERE/core/fetcher.py" ${ARGS[@]+"${ARGS[@]}"}
