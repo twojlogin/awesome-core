@@ -713,9 +713,10 @@ def cmd_tui():
     run_tui()
 
 
-from cli.data_cmds import cmd_fetch, cmd_topic
-
-from cli.data_cmds import cmd_build, cmd_enrich, cmd_backfill
+from cli.data_cmds import (
+    cmd_fetch, cmd_topic, cmd_build, cmd_enrich, cmd_backfill,
+    cmd_status, cmd_doctor,
+)
 
 
 def _flag(args, name):
@@ -922,7 +923,6 @@ def cmd_clones(tools_db, args):
         print("Check a specific tool: ./awesome why <name>")
 
 
-from cli.data_cmds import cmd_status
 
 
 REQUIRED_TOOLS = [
@@ -968,7 +968,6 @@ def check_requirements():
     return problems
 
 
-from cli.data_cmds import cmd_doctor
 
 
 def cmd_start(args):
