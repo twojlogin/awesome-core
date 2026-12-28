@@ -603,12 +603,16 @@ def add_repo():
 
 def fetch_readme(owner, name):
     from core import store
-    from core.readmes import safe_readme_path
+    from core.readmes import safe_readme_stem
     if not REPO_PART_RE.fullmatch(owner) or not REPO_PART_RE.fullmatch(name):
         return False, "Nieprawidłowa nazwa repozytorium"
-    readme_file = safe_readme_path(README_DIR, owner, name)
+    stem = safe_readme_stem(owner, name)
+    if stem is None:
+        return False, "Nieprawidłowa nazwa repozytorium"
     root = README_DIR.resolve()
-    if readme_file is None or readme_file.parent != root:
+    filename = f"{stem}.md"
+    readme_file = (root / filename).resolve()
+    if readme_file.parent != root or readme_file.name != filename:
         return False, "Nieprawidłowa nazwa repozytorium"
     if readme_file.exists():
         return True, "Już pobrane"
