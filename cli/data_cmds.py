@@ -143,3 +143,30 @@ def cmd_doctor():
     print("\nDo zgłoszenia błędu wklej to (bez sekretów):\n" if ui_pl else "\nTo report a bug, paste this (no secrets):\n")
     print(doctor.summary(points))
     return 0
+
+
+def cmd_status(args=None):
+    """Pokaż, co mamy w bazie i co warto odświeżyć. Czytelne dla początkujących."""
+    from core import status as status_mod
+
+    args = args or []
+    lang = c.cli_lang(args)
+    msg = "Odczytuję stan lokalnej bazy..." if lang == "pl" else "Reading local database status..."
+    print(msg, flush=True)
+    current = status_mod.collect(BASE_DIR / "data", lang=lang)
+    for line in status_mod.render(current, lang=lang):
+        print(line)
+
+    prev = status_mod.load_snapshot(BASE_DIR / "data")
+    if prev and current.get("ready"):
+        diff = status_mod.diff_snapshot(current, prev, lang=lang)
+        if diff:
+            print()
+            for line in diff:
+                print(line)
+
+    if "--no-save" not in args and current.get("ready"):
+        path = status_mod.save_snapshot(current, BASE_DIR / "data")
+        if path and "--quiet" not in args:
+            msg = "Snapshot zapisany" if lang == "pl" else "Snapshot saved"
+            print(f"\n{msg}: {path}")
