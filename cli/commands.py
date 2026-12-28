@@ -642,15 +642,11 @@ def cmd_collection(curator, name):
 from cli.data_cmds import cmd_web, _free_port, FLASK_HINT
 
 
-def cmd_tui():
-    from cli.tui import run_tui
-
-    run_tui()
 
 
 from cli.data_cmds import (
     cmd_fetch, cmd_topic, cmd_build, cmd_enrich, cmd_backfill,
-    cmd_status, cmd_doctor,
+    cmd_status, cmd_doctor, cmd_tui,
 )
 
 

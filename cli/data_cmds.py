@@ -238,3 +238,9 @@ def cmd_web(port=None, background=False):
         except OSError:
             pass
     app.run(debug=False, port=port)
+
+
+def cmd_tui():
+    from cli.tui import run_tui
+
+    run_tui()
