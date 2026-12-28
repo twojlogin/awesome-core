@@ -35,8 +35,29 @@ from core.tools_db import ToolsDB
 from core.trust import assess_repo
 from web.i18n import normalize_lang, translate
 
+def _load_secret_key():
+    env = os.environ.get("AWESOME_SECRET_KEY")
+    if env:
+        return env
+    path = BASE_DIR / "data" / ".web_secret"
+    try:
+        if path.exists():
+            key = path.read_text(encoding="utf-8").strip()
+            return key or secrets.token_hex(32)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        key = secrets.token_hex(32)
+        path.write_text(key, encoding="utf-8")
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        return key
+    except OSError:
+        return secrets.token_hex(32)
+
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("AWESOME_SECRET_KEY") or os.urandom(32)
+app.secret_key = _load_secret_key()
 
 _CSRF_SESSION_KEY = "_csrf_token"
 _CSRF_FORM_FIELD = "csrf_token"
