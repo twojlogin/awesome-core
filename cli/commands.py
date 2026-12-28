@@ -557,7 +557,6 @@ def cmd_watch(args):
         print(f"Watcher: {exc}")
 
 
-from cli.data_cmds import cmd_stats, cmd_top, cmd_install, cmd_uninstall, cmd_installed
 
 
 def cmd_collections(curator):
@@ -582,14 +581,13 @@ def cmd_collection(curator, name):
     print_tools(tools, 100, show_url=False)
 
 
-from cli.data_cmds import cmd_web, _free_port, FLASK_HINT
-
 
 
 
 from cli.data_cmds import (
     cmd_fetch, cmd_topic, cmd_build, cmd_enrich, cmd_backfill,
-    cmd_status, cmd_doctor, cmd_tui,
+    cmd_status, cmd_doctor, cmd_tui, cmd_web, _free_port, FLASK_HINT,
+    cmd_stats, cmd_top, cmd_install, cmd_uninstall, cmd_installed,
 )
 
 
