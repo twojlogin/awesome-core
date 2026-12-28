@@ -557,64 +557,7 @@ def cmd_watch(args):
         print(f"Watcher: {exc}")
 
 
-def cmd_stats(repo_db, tools_db, curator):
-    ui_pl = cli_is_pl()
-    stats = tools_db.stats()
-    repo_stats = {"total": len(repo_db.repos)}
-    curator_stats = curator.get_stats()
-    print("\nStatystyki:" if ui_pl else "\nStatistics:")
-    print(f"  {'Listy' if ui_pl else 'Lists'}: {repo_stats.get('total', 0)}")
-    print(f"  {'Narzędzia' if ui_pl else 'Tools'}: {stats['total']}")
-    mentions = tools_db.conn.execute('SELECT COUNT(*) FROM tool_mentions').fetchone()[0]
-    print(f"  {'Wzmianki w listach' if ui_pl else 'List mentions'}: {mentions}")
-    print(f"  {'Języki' if ui_pl else 'Languages'}: {stats['langs']} | {'sekcje' if ui_pl else 'sections'}: {stats['sections']}")
-    print(f"  {'Z opisem' if ui_pl else 'With description'}: {stats['with_desc']} ({stats['with_desc'] * 100 // max(1, stats['total'])}%)")
-    print(f"  {'Linki' if ui_pl else 'Links'}: {'żywe' if ui_pl else 'alive'} {stats['alive']} | {'martwe' if ui_pl else 'dead'} {stats['dead']} | {'nie sprawdzone' if ui_pl else 'unchecked'} {stats['unchecked']}")
-    print(f"  {'Z metadanymi GitHub (prawdziwe gwiazdki/język)' if ui_pl else 'With GitHub metadata (real stars/language)'}: {stats['with_meta']}")
-    print(f"  {'Kolekcje' if ui_pl else 'Collections'}: {curator_stats.get('collections', 0)} | {'zainstalowane' if ui_pl else 'installed'}: {curator_stats.get('installed', 0)}")
-    print("\n  Top languages:" if not ui_pl else "\n  Top języki:")
-    for lang, count in tools_db.langs(min_count=50, limit=8):
-        print(f"    {count:>7}  {lang}")
-    print("\n  Top platforms:" if not ui_pl else "\n  Top platformy:")
-    for platform, count in tools_db.platforms(min_count=100, limit=6):
-        print(f"    {count:>7}  {platform}")
-
-
-def cmd_top(repo_db, n=10):
-    print(f"\nTop {n} list wg gwiazdek:")
-    for i, repo in enumerate(repo_db.top_repos(n, sort_by="stars"), 1):
-        print(f"  {i:2d}. {repo['full_name']}  {repo['stars']}★  {repo.get('language') or '?'}")
-
-
-def cmd_install(curator, tool_name):
-    ui_pl = cli_is_pl()
-    result = curator.install_tool(tool_name)
-    if result["status"] == "installed":
-        print((f"Zainstalowano: {result['path']}" if ui_pl else f"Installed: {result['path']}"))
-    elif result["status"] == "already_installed":
-        print((f"Już zainstalowane: {result['path']}" if ui_pl else f"Already installed: {result['path']}"))
-    else:
-        print((f"Błąd: {result.get('message')}" if ui_pl else f"Error: {result.get('message')}"))
-
-
-def cmd_uninstall(curator, tool_name):
-    ui_pl = cli_is_pl()
-    result = curator.uninstall_tool(tool_name)
-    if result["status"] == "uninstalled":
-        print("Odinstalowano." if ui_pl else "Uninstalled.")
-    else:
-        print((f"Błąd: {result.get('message')}" if ui_pl else f"Error: {result.get('message')}"))
-
-
-def cmd_installed(curator):
-    ui_pl = cli_is_pl()
-    installed = curator.list_installed()
-    if not installed:
-        print("\nBrak zainstalowanych narzędzi." if ui_pl else "\nNo installed tools.")
-        return
-    print((f"\nZainstalowane ({len(installed)}):") if ui_pl else f"\nInstalled ({len(installed)}):")
-    for name, info in installed.items():
-        print(f"  {name} — {info['method']} — {info['path']}")
+from cli.data_cmds import cmd_stats, cmd_top, cmd_install, cmd_uninstall, cmd_installed
 
 
 def cmd_collections(curator):
