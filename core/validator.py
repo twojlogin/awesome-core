@@ -213,7 +213,7 @@ class Validator:
             p = urlsplit(str(url))
             # query/fragment mogą nieść tokeny; nie zapisujemy ich
             return urlunsplit((p.scheme, p.netloc, p.path, "", ""))
-        except Exception:
+        except (ValueError, AttributeError, TypeError):
             return ""
 
     def _log_nongithub(self, url_norm, url, alive, reason):
@@ -436,7 +436,7 @@ def summarize_nongithub_log(data_dir=None, top=15):
             continue
         try:
             row = json.loads(line)
-        except Exception:
+        except ValueError:
             continue
         total += 1
         host = row.get("host") or "?"
