@@ -639,72 +639,7 @@ def cmd_collection(curator, name):
     print_tools(tools, 100, show_url=False)
 
 
-FLASK_HINT = r"""Web UI needs Flask, but this Python doesn't have it.
-
-  python3 -m venv .venv
-  source .venv/bin/activate
-  pip install flask
-
-PowerShell:
-  python -m venv .venv
-  .\.venv\Scripts\Activate.ps1
-  pip install flask
-
-Then: ./awesome web
-
-If .venv already exists:
-  .venv/bin/python -m cli.awesome_cli web"""
-
-
-def cmd_web(port=None, background=False):
-    # Nie każemy użytkownikowi wpisywać venv/activate/pip. Brakuje flaska?
-    # Tworzymy środowisko sami i mówimy co robimy. Dopiero gdy się nie uda,
-    # pokazujemy instrukcję ręczną.
-    from core import bootstrap
-
-    if bootstrap.relaunch_with_flask():
-        return
-    import importlib.util
-    if importlib.util.find_spec("flask") is None:
-        print(FLASK_HINT)
-        return
-    sys.path.insert(0, str(BASE_DIR / "web"))
-    from app import app
-
-    if port is None:
-        port = _free_port()
-    ui_pl = cli_is_pl()
-    url = f"http://localhost:{port}"
-    print(f"{'Uruchamiam Flask na' if ui_pl else 'Starting Flask at'} {url}")
-    if background:
-        log_path = BASE_DIR / "data" / "web.log"
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        pid = os.fork()
-        if pid > 0:
-            print((f"Działa w tle (PID {pid}). Log: {log_path}") if ui_pl else (f"Running in background (PID {pid}). Log: {log_path}"))
-            print((f"Zatrzymaj: kill {pid}") if ui_pl else (f"Stop: kill {pid}"))
-            return
-        # child: detach stdio to log
-        with open(log_path, "ab") as logf:
-            os.dup2(logf.fileno(), 1)
-            os.dup2(logf.fileno(), 2)
-        try:
-            devnull = os.open(os.devnull, os.O_RDONLY)
-            os.dup2(devnull, 0)
-            os.close(devnull)
-        except OSError:
-            pass
-    app.run(debug=False, port=port)
-
-
-def _free_port(default=5001):
-    import socket
-
-    for candidate in range(default, default + 50):
-        with socket.socket() as sock:
-            if sock.connect_ex(("127.0.0.1", candidate)) != 0:
-                return candidate
-    return default
+from cli.data_cmds import cmd_web, _free_port, FLASK_HINT
 
 
 def cmd_tui():
