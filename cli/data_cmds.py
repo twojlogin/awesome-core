@@ -82,3 +82,64 @@ def cmd_topic(topic, sort="stars", wide=True, limit=None):
     if deferred:
         print((f"Odroczono {deferred} list (retry_after po błędach/404).") if ui_pl else (f"Deferred {deferred} lists (retry_after after errors/404)."))
     print(("Gotowe. Następny krok: ./awesome build   (potem ./awesome backfill)") if ui_pl else ("Done. Next step: ./awesome build   (then ./awesome backfill)"))
+
+
+def cmd_build(export=None):
+    import sys, subprocess
+    args = [sys.executable, str(BASE_DIR / "extract_tools.py")]
+    if export:
+        args.extend(["--export", export])
+    return subprocess.run(args, cwd=str(BASE_DIR), check=False).returncode
+
+
+def cmd_enrich(limit=None):
+    from core import enrich
+
+    return 0 if enrich.enrich(limit=limit) is not None else 1
+
+
+def cmd_backfill(limit=None, force=False, only_missing=False, loop=False, sleep_s=1):
+    from core import backfill
+
+    while True:
+        try:
+            backfill.clean_index()
+            backfill.backfill(limit=limit, force=force, only_missing=only_missing)
+        except KeyboardInterrupt:
+            pl = c.cli_is_pl()
+            print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
+            break
+        if not loop:
+            break
+        try:
+            import time
+            time.sleep(max(0, int(sleep_s)))
+        except KeyboardInterrupt:
+            pl = c.cli_is_pl()
+            print("\nPrzerwano pętlę." if pl else "\nLoop interrupted.")
+            break
+
+
+def cmd_doctor():
+    """"coś nie działa" → jedna komenda z gotową odpowiedzią."""
+    from core import doctor
+    ui_pl = c.cli_is_pl()
+
+    print("\nSprawdzam środowisko:\n" if ui_pl else "\nChecking environment:\n")
+    points = doctor.run()
+    marks = {"ok": "OK  ", "warn": "UWAGA" if ui_pl else "WARN", "fail": "BŁĄD" if ui_pl else "FAIL"}
+    for point in points:
+        print(f"  [{marks[point['status']]}] {point['name']}: {point['detail']}")
+        if point["action"]:
+            print(f"          → {point['action']}")
+    broken = [p for p in points if p["status"] == "fail"]
+    if broken:
+        print((f"\n{len(broken)} rzeczy do naprawienia. Kolejność jak wyżej — po każdej poprawce `./awesome doctor` powie, co dalej.") if ui_pl else
+              (f"\n{len(broken)} things to fix. Follow the order above — after each fix `./awesome doctor` will tell you what's next."))
+        return 1
+    warnings = [p for p in points if p["status"] == "warn"]
+    print(("\nWszystko działa." + (f" {len(warnings)} rzeczy da się przyspieszyć (patrz wyżej)." if warnings else "")) if ui_pl else
+          ("\nEverything works." + (f" {len(warnings)} things can be improved (see above)." if warnings else "")))
+    print("\nDo zgłoszenia błędu wklej to (bez sekretów):\n" if ui_pl else "\nTo report a bug, paste this (no secrets):\n")
+    print(doctor.summary(points))
+    return 0
