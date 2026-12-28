@@ -733,18 +733,28 @@ def cmd_fetch(repo_str):
     readme_file.parent.mkdir(parents=True, exist_ok=True)
     for branch in ("main", "master"):
         result = subprocess.run(
-            ["curl", "-f", "-s", "-o", str(readme_file), "-w", "%{http_code}", "-L",
+            ["curl", "-f", "-s", "-o", str(readme_file), "-w", "%{http_code}",
+             "--max-redirs", "0", "--proto", "=http,https",
              f"https://raw.githubusercontent.com/{full}/{branch}/README.md"],
             capture_output=True, text=True, timeout=30,
         )
         if result.stdout.strip() == "200":
-            index = json.loads(INDEX_FILE.read_text(encoding="utf-8")) if INDEX_FILE.exists() else {}
+            try:
+                index = json.loads(INDEX_FILE.read_text(encoding="utf-8")) if INDEX_FILE.exists() else {}
+            except (OSError, ValueError):
+                index = {}
             index[full] = {"owner": owner, "name": name, "readme_downloaded": True}
-            INDEX_FILE.write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
+            try:
+                INDEX_FILE.write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
             conn = store.connect()
-            store.upsert_repo(conn, full, {"readme_downloaded": True})
-            store.mark_readme(conn, full, True)
-            conn.close()
+            try:
+                store.upsert_repo(conn, full, {"readme_downloaded": True})
+                store.mark_readme(conn, full, True)
+                conn.commit()
+            finally:
+                conn.close()
             print((f"Pobrano: {full} — przebuduj bazę: python3 extract_tools.py" if ui_pl else f"Downloaded: {full} — rebuild DB: python3 extract_tools.py"))
             return
         if readme_file.exists():

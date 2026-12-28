@@ -2,6 +2,7 @@
 """web/app.py — Awesome Core: Flask UI (CLI / TUI / Web na jednym silniku)."""
 
 import hmac
+import json
 import os
 import re
 import secrets
@@ -9,6 +10,7 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 from flask import (
     Flask,
@@ -98,8 +100,11 @@ def dbs():
 
 
 def _int_arg(name, default=0):
+    raw = request.args.get(name)
+    if raw is None:
+        raw = request.form.get(name, default)
     try:
-        return int(request.args.get(name, default))
+        return int(raw)
     except (TypeError, ValueError):
         return default
 
@@ -611,8 +616,8 @@ def fetch_readme(owner, name):
     for branch in ("main", "master"):
         try:
             result = subprocess.run(
-                ["curl", "-f", "-s", "-o", str(readme_file), "-w", "%{http_code}", "-L",
-                 "--max-redirs", "5", "--proto", "=http,https",
+                ["curl", "-f", "-s", "-o", str(readme_file), "-w", "%{http_code}",
+                 "--max-redirs", "0", "--proto", "=http,https",
                  f"https://raw.githubusercontent.com/{full}/{branch}/README.md"],
                 capture_output=True, text=True, timeout=30,
             )
@@ -621,13 +626,22 @@ def fetch_readme(owner, name):
                 readme_file.unlink()
             continue
         if result.stdout.strip() == "200":
-            index = json.loads(INDEX_FILE.read_text(encoding="utf-8")) if INDEX_FILE.exists() else {}
+            try:
+                index = json.loads(INDEX_FILE.read_text(encoding="utf-8")) if INDEX_FILE.exists() else {}
+            except (OSError, ValueError):
+                index = {}
             index[full] = {"owner": owner, "name": name, "readme_downloaded": True}
-            INDEX_FILE.write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
+            try:
+                INDEX_FILE.write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
             conn = store.connect()
-            store.upsert_repo(conn, full, {"readme_downloaded": True})
-            store.mark_readme(conn, full, True)
-            conn.close()
+            try:
+                store.upsert_repo(conn, full, {"readme_downloaded": True})
+                store.mark_readme(conn, full, True)
+                conn.commit()
+            finally:
+                conn.close()
             return True, "Pobrano README"
         if readme_file.exists():
             readme_file.unlink()
