@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Safe README file naming for downloaded list READMEs."""
 
+import os
 import re
 from pathlib import Path
 
@@ -23,13 +24,11 @@ def safe_readme_path(readme_dir, owner, name):
     stem = safe_readme_stem(owner, name)
     if stem is None:
         return None
-    root = Path(readme_dir).resolve()
-    candidate = root / f"{stem}.md"
-    path = candidate.resolve()
-    if path.parent != root:
+    root = os.path.realpath(str(readme_dir))
+    fullpath = os.path.normpath(os.path.join(root, f"{stem}.md"))
+    if not fullpath.startswith(root + os.sep):
         return None
-    try:
-        path.relative_to(root)
-    except ValueError:
+    real = os.path.realpath(fullpath)
+    if not real.startswith(root + os.sep) and real != root:
         return None
-    return path
+    return Path(real)

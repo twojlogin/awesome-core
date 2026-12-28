@@ -624,32 +624,34 @@ def add_repo():
 
 def fetch_readme(owner, name):
     from core import store
-    from core.readmes import safe_readme_stem
     if not REPO_PART_RE.fullmatch(owner) or not REPO_PART_RE.fullmatch(name):
         return False, "Nieprawidłowa nazwa repozytorium"
-    stem = safe_readme_stem(owner, name)
-    if stem is None:
+    base_path = os.path.realpath(str(README_DIR))
+    filename = f"{owner}__{name}.md"
+    fullpath = os.path.normpath(os.path.join(base_path, filename))
+    if not fullpath.startswith(base_path + os.sep):
         return False, "Nieprawidłowa nazwa repozytorium"
-    root = README_DIR.resolve()
-    filename = f"{stem}.md"
-    readme_file = (root / filename).resolve()
-    if readme_file.parent != root or readme_file.name != filename:
+    real = os.path.realpath(fullpath)
+    if not real.startswith(base_path + os.sep) and real != base_path:
         return False, "Nieprawidłowa nazwa repozytorium"
-    if readme_file.exists():
+    if os.path.exists(real):
         return True, "Już pobrane"
-    root.mkdir(parents=True, exist_ok=True)
+    os.makedirs(base_path, exist_ok=True)
     full = f"{owner}/{name}"
     for branch in ("main", "master"):
         try:
             result = subprocess.run(
-                ["curl", "-f", "-s", "-o", str(readme_file), "-w", "%{http_code}",
+                ["curl", "-f", "-s", "-o", real, "-w", "%{http_code}",
                  "--max-redirs", "0", "--proto", "=http,https",
                  f"https://raw.githubusercontent.com/{full}/{branch}/README.md"],
                 capture_output=True, text=True, timeout=30,
             )
         except (OSError, subprocess.SubprocessError):
-            if readme_file.exists():
-                readme_file.unlink()
+            if os.path.exists(real):
+                try:
+                    os.remove(real)
+                except OSError:
+                    pass
             continue
         if result.stdout.strip() == "200":
             try:
@@ -669,9 +671,12 @@ def fetch_readme(owner, name):
             finally:
                 conn.close()
             return True, "Pobrano README"
-        if readme_file.exists():
-            readme_file.unlink()
-    return False, "README nie jest jeszcze pobrane"
+        if os.path.exists(real):
+            try:
+                os.remove(real)
+            except OSError:
+                pass
+    return False, "README nie jest jeszcze pobrane" 
 
 
 @app.route("/add/topic", methods=["POST"])
