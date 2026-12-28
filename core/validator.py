@@ -270,11 +270,22 @@ class Validator:
             return False
         except ValueError:
             pass
-        try:
-            infos = socket.getaddrinfo(h, None)
-        except OSError:
+        result = {}
+
+        def _lookup():
+            try:
+                result["infos"] = socket.getaddrinfo(h, None)
+            except OSError:
+                result["error"] = True
+
+        t = __import__("threading").Thread(target=_lookup, daemon=True)
+        t.start()
+        t.join(timeout=5)
+        if t.is_alive():
+            return None  # timeout DNS: odłóż
+        if result.get("error"):
             return None  # nie wiadomo: potraktuj jako błąd do odłożenia
-        for info in infos:
+        for info in result.get("infos", []):
             sockaddr = info[4]
             ip_text = sockaddr[0]
             try:
