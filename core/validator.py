@@ -57,6 +57,7 @@ class Validator:
             checked_non_github = self._validate_non_github(limit=limit, verbose=verbose)
 
         report = self._report(found, checked_non_github, time.perf_counter() - started)
+        self.data_dir.mkdir(parents=True, exist_ok=True)
         self.report_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
         return report
 
