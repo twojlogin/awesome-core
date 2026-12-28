@@ -1918,6 +1918,17 @@ class TestSafeReadmeNames(unittest.TestCase):
         p = safe_readme_path(root, "sindresorhus", "awesome")
         self.assertEqual(p, root.resolve() / "sindresorhus__awesome.md")
 
+    def test_safe_readme_path_rejects_symlink_escape(self):
+        from core.readmes import safe_readme_path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "readmes"
+            outside = Path(tmp) / "outside"
+            root.mkdir()
+            outside.mkdir()
+            (root / "owner__repo.md").symlink_to(outside / "repo.md")
+            self.assertIsNone(safe_readme_path(root, "owner", "repo"))
+
     def test_builder_ignores_traversal_stem(self):
         from core.builder import _full_name_from_file
 
