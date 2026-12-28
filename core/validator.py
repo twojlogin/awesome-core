@@ -236,9 +236,12 @@ class Validator:
                 path.rename(rot)
         except OSError:
             pass
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        try:
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
 
     @staticmethod
     def _is_blocked_host(host):
