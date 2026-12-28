@@ -6,8 +6,10 @@ large sets takes minutes, not hours. Non-GitHub links are checked
 optionally, one HEAD request at a time.
 """
 
+import ipaddress
 import json
 import os
+import socket
 
 from core import lang
 import subprocess
@@ -202,44 +204,133 @@ class Validator:
             print(f"           -> {mark} ({reason})", flush=True)
         return ok, reason
 
+    @staticmethod
+    def _safe_log_url(url):
+        try:
+            from urllib.parse import urlsplit, urlunsplit
+            p = urlsplit(str(url))
+            # query/fragment mogą nieść tokeny; nie zapisujemy ich
+            return urlunsplit((p.scheme, p.netloc, p.path, "", ""))
+        except Exception:
+            return ""
+
     def _log_nongithub(self, url_norm, url, alive, reason):
+        safe_url = self._safe_log_url(url)
         row = {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "url": url,
-            "url_norm": url_norm,
+            "url": safe_url,
+            "url_norm": self._safe_log_url(url_norm) or url_norm.split("?", 1)[0].split("#", 1)[0],
             "host": langmap.host_of(url),
             "alive": alive,
             "reason": reason,
         }
         path = self.data_dir / "validate_nongithub.jsonl"
+        try:
+            if path.exists() and path.stat().st_size > 10 * 1024 * 1024:
+                rot = path.with_suffix(".jsonl.1")
+                if rot.exists():
+                    rot.unlink()
+                path.rename(rot)
+        except OSError:
+            pass
         with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     @staticmethod
-    def _check_url(url):
-        host = langmap.host_of(url)
-        if not host:
-            return False, "bad_url"
+    def _is_blocked_host(host):
+        h = (host or "").strip().lower().strip(".")
+        if not h:
+            return True
+        if h in {"localhost", "localhost.localdomain", "metadata.google.internal"}:
+            return True
+        if h.endswith(".localhost") or h.endswith(".local") or h.endswith(".internal"):
+            return True
+        # IP literal (v4/v6)
+        ip_text = h[1:-1] if h.startswith("[") and h.endswith("]") else h
         try:
-            result = subprocess.run(
-                ["curl", "-sS", "-o", "/dev/null", "-L", "--max-time", "15",
-                 "-w", "%{http_code}", url],
-                capture_output=True, text=True, timeout=20,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None, "error"
-        status = (result.stdout or "").strip()[-3:]
-        if status == "200":
-            return True, "ok"
-        if status in {"301", "302", "307", "308"}:
-            return True, "redirect"
-        if status in {"404", "410"}:
+            ip = ipaddress.ip_address(ip_text)
+        except ValueError:
+            return False
+        return (
+            ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
+            or ip.is_reserved or ip.is_unspecified
+            or ip_text in {"169.254.169.254", "100.100.100.200"}
+        )
+
+    @staticmethod
+    def _resolves_to_blocked(host):
+        h = (host or "").strip().lower().strip(".")
+        if not h:
+            return True
+        # literal już sprawdzony
+        ip_text = h[1:-1] if h.startswith("[") and h.endswith("]") else h
+        try:
+            ipaddress.ip_address(ip_text)
+            return False
+        except ValueError:
+            pass
+        try:
+            infos = socket.getaddrinfo(h, None)
+        except OSError:
+            return False
+        for info in infos:
+            sockaddr = info[4]
+            ip_text = sockaddr[0]
+            try:
+                ip = ipaddress.ip_address(ip_text)
+            except ValueError:
+                continue
+            if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
+                    or ip.is_reserved or ip.is_unspecified):
+                return True
+        return False
+
+    @staticmethod
+    def _check_url(url):
+        from urllib.parse import urljoin, urlsplit
+        current = str(url)
+        for _ in range(5):
+            parts = urlsplit(current)
+            scheme = (parts.scheme or "").lower()
+            if scheme not in {"http", "https"}:
+                return False, "bad_scheme"
+            host = langmap.host_of(current)
+            if not host or host in {"[", "]"}:
+                try:
+                    host = (parts.hostname or "").strip().lower()
+                except Exception:
+                    host = ""
+            if not host:
+                return False, "bad_url"
+            if Validator._is_blocked_host(host) or Validator._resolves_to_blocked(host):
+                return False, "blocked_host"
+            try:
+                result = subprocess.run(
+                    ["curl", "-sS", "-o", "/dev/null", "--max-time", "15",
+                     "--max-redirs", "0", "--proto", "=http,https",
+                     "-w", "%{http_code}\n%{redirect_url}", current],
+                    capture_output=True, text=True, timeout=20,
+                )
+            except (OSError, subprocess.SubprocessError):
+                return None, "error"
+            lines = (result.stdout or "").splitlines()
+            status = (lines[0].strip()[-3:] if lines else "")
+            location = lines[1].strip() if len(lines) > 1 else ""
+            if status == "200":
+                return True, "ok"
+            if status in {"301", "302", "303", "307", "308"}:
+                if not location:
+                    return True, "redirect"
+                current = urljoin(current, location)
+                continue
+            if status in {"404", "410"}:
+                return False, f"http_{status}"
+            if status in {"401", "403", "405", "429"}:
+                return None, f"http_{status}"
+            if status.startswith("5") or status in {"000", ""}:
+                return None, f"http_{status or '000'}"
             return False, f"http_{status}"
-        if status in {"401", "403", "405", "429"}:
-            return None, f"http_{status}"
-        if status.startswith("5") or status in {"000", ""}:
-            return None, f"http_{status or '000'}"
-        return False, f"http_{status}"
+        return True, "redirect"
 
     def _report(self, github_found, non_github_checked, seconds):
         row = self.conn.execute(

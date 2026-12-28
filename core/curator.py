@@ -157,12 +157,18 @@ class ToolCurator:
         install_dir.mkdir(parents=True, exist_ok=True)
 
         parsed = urlparse(url)
-        safe_name = Path(parsed.path.rstrip("/")).name
-        if not safe_name:
+        if parsed.scheme.lower() not in {"https", "http"} or not parsed.netloc:
             return {"status": "error", "message": "Invalid repository URL"}
+        safe_name = Path(parsed.path.rstrip("/")).name
         if safe_name.endswith(".git"):
             safe_name = safe_name[:-4]
-        target_dir = install_dir / safe_name
+        if not safe_name or safe_name in {".", ".."} or "/" in safe_name or "\\" in safe_name:
+            return {"status": "error", "message": "Invalid repository URL"}
+        target_dir = (install_dir / safe_name).resolve()
+        try:
+            target_dir.relative_to(install_dir.resolve())
+        except ValueError:
+            return {"status": "error", "message": "Invalid repository URL"}
 
         if target_dir.exists():
             return {"status": "already_installed", "path": str(target_dir)}

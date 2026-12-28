@@ -105,12 +105,13 @@ def _int_arg(name, default=0):
 
 
 def read_readme(repo_name, use_cache=True):
+    from core.readmes import safe_readme_path
     _, repo_db, _ = dbs()
     metadata = repo_db.get_repo(repo_name)
     if not metadata:
         return ""
-    path = README_DIR / f"{metadata['owner']}__{metadata['name']}.md"
-    if not path.exists():
+    path = safe_readme_path(README_DIR, metadata.get("owner"), metadata.get("name"))
+    if path is None or not path.exists():
         return ""
     stat = path.stat()
     key = (str(path), stat.st_mtime_ns, stat.st_size)
@@ -128,12 +129,13 @@ def read_readme(repo_name, use_cache=True):
 
 
 def readme_path(repo_name):
+    from core.readmes import safe_readme_path
     _, repo_db, _ = dbs()
     metadata = repo_db.get_repo(repo_name)
     if not metadata:
         return None
-    path = README_DIR / f"{metadata['owner']}__{metadata['name']}.md"
-    return path if path.exists() else None
+    path = safe_readme_path(README_DIR, metadata.get("owner"), metadata.get("name"))
+    return path if path and path.exists() else None
 
 
 def find_tool(needle):
@@ -668,25 +670,37 @@ def run_step(step, topic="awesome-list", limit=20000):
     )
 
 
+ALLOWED_RUN_SCRIPTS = {
+    "extract_tools.py",
+    "core/enrich.py",
+    "core/fetcher.py",
+}
+ALLOWED_RUN_C = {
+    "from core import backfill; backfill.clean_index(); backfill.backfill()",
+}
+
+
 def run_script(script, extra_args=None, timeout=None, env=None):
     """Odpala skrypt Pythona i zwraca (kod wyjścia, końcówkę logu).
     Wszystkie argumenty wiersza polecenia są hartkodowane — dane użytkownika
     przekazywane są wyłącznie przez zmienną środowiskową (env), nigdy przez args."""
-    if script != "-c" and not re.fullmatch(r"[A-Za-z0-9_./-]+\.py", str(script)):
-        raise ValueError("script must be a local .py path or -c")
     script = str(script)
-    if script != "-c" and Path(script).is_absolute():
-        raise ValueError("script path must be relative")
-    args = [sys.executable, script]
-    if extra_args:
-        for a in extra_args:
-            if not isinstance(a, str):
-                raise ValueError("extra_args must be strings")
-            # shell nie jest używany (lista argów), więc spacje są bezpieczne;
-            # blokujemy tylko znaki sterujące/łamanie linii.
-            if "\n" in a or "\r" in a or "\x00" in a:
-                raise ValueError("extra_args contain unsafe characters")
-        args.extend(extra_args)
+    if script == "-c":
+        code = (extra_args or [""])[0]
+        if code not in ALLOWED_RUN_C or len(extra_args or []) != 1:
+            raise ValueError("script -c not allowed")
+        args = [sys.executable, "-c", code]
+    else:
+        if script not in ALLOWED_RUN_SCRIPTS:
+            raise ValueError("script not allowed")
+        args = [sys.executable, script]
+        if extra_args:
+            for a in extra_args:
+                if not isinstance(a, str):
+                    raise ValueError("extra_args must be strings")
+                if "\n" in a or "\r" in a or "\x00" in a:
+                    raise ValueError("extra_args contain unsafe characters")
+            args.extend(extra_args)
     run_env = os.environ.copy()
     if env:
         run_env.update(env)

@@ -428,6 +428,10 @@ def upsert_repo(conn, full_name, meta=None):
         updates["meta_fetched_at"] = _now()
     if not updates:
         return False
+    allowed = {"owner","name","url","description","stars","forks","watchers","language","topics","license","archived","created_at","pushed_at","readme_downloaded","fetched_at","meta_fetched_at","quality","tool_count","unique_tool_count","clone_of","is_fork","parent"}
+    updates = {k: v for k, v in updates.items() if k in allowed}
+    if not updates:
+        return False
     assignments = ", ".join(f"{k}=:{k}" for k in updates)
     params = dict(updates)
     params["full_name"] = full_name

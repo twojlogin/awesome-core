@@ -631,9 +631,12 @@ class TestCliIsForgiving(unittest.TestCase):
     def test_bootstrap_detects_flask_without_network(self):
         from core import bootstrap
 
-        # flask jest w CI (requirements.txt), więc tu musi być True
-        self.assertTrue(bootstrap.has_flask())
-        self.assertTrue(bootstrap.venv_python().name.startswith("python"))
+        # bootstrap akceptuje bieżący interpreter albo projektowy venv
+        cur = bootstrap.has_flask()
+        venv_py = bootstrap.venv_python()
+        in_venv = venv_py.exists() and bootstrap.has_flask(venv_py)
+        self.assertTrue(cur or in_venv, "Flask not found in current python or project venv")
+        self.assertTrue(venv_py.name.startswith("python"))
         # blokada przed zapętleniem przy ponownej próbie
         self.assertEqual(bootstrap.GUARD_ENV, "AWESOME_NO_VENV_RETRY")
 
@@ -1891,6 +1894,111 @@ class TestSearchRankingRegressions(unittest.TestCase):
         self.assertEqual(len(labels), 2)
         self.assertTrue(any("server" in l for l in labels))
         self.assertTrue(any("ios" in l for l in labels))
+
+
+class TestSafeReadmeNames(unittest.TestCase):
+    def test_safe_readme_path_rejects_traversal(self):
+        from core.readmes import safe_readme_path, safe_readme_stem
+
+        root = Path("/tmp/readmes")
+        self.assertIsNone(safe_readme_stem("../x", "repo"))
+        self.assertIsNone(safe_readme_stem("owner", "../../etc/passwd"))
+        self.assertEqual(safe_readme_stem("owner", "name"), "owner__name")
+        self.assertIsNone(safe_readme_stem(".", "repo"))
+        self.assertIsNone(safe_readme_stem("owner", ".."))
+        self.assertIsNone(safe_readme_stem("ow/ner", "repo"))
+        self.assertIsNone(safe_readme_stem("owner", "re\\po"))
+        self.assertIsNone(safe_readme_path(root, "../x", "repo"))
+        self.assertIsNone(safe_readme_path(root, "owner", "../../etc/passwd"))
+
+    def test_safe_readme_path_accepts_normal_name(self):
+        from core.readmes import safe_readme_path
+
+        root = Path("/tmp/readmes")
+        p = safe_readme_path(root, "sindresorhus", "awesome")
+        self.assertEqual(p, root.resolve() / "sindresorhus__awesome.md")
+
+    def test_builder_ignores_traversal_stem(self):
+        from core.builder import _full_name_from_file
+
+        self.assertEqual(_full_name_from_file("sindresorhus__awesome"), "sindresorhus/awesome")
+        self.assertIsNone(_full_name_from_file("../evil__repo"))
+        self.assertIsNone(_full_name_from_file("owner__../../etc/passwd"))
+
+
+
+class TestValidatorSsrfGuard(unittest.TestCase):
+    def test_blocks_local_and_private_hosts(self):
+        from core.validator import Validator
+
+        blocked = [
+            "http://localhost/",
+            "http://127.0.0.1/",
+            "http://127.0.0.2:8080/x",
+            "http://10.0.0.1/",
+            "http://172.16.0.5/",
+            "http://192.168.1.2/",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://[::1]/",
+            "http://metadata.google.internal/",
+        ]
+        for url in blocked:
+            ok, reason = Validator._check_url(url)
+            self.assertEqual((ok, reason), (False, "blocked_host"), url)
+
+    def test_allows_normal_public_host(self):
+        from core.validator import Validator
+
+        self.assertFalse(Validator._is_blocked_host("example.com"))
+        self.assertFalse(Validator._is_blocked_host("github.com"))
+
+    def test_redirect_to_private_host_is_blocked(self):
+        from unittest.mock import patch, MagicMock
+        from core.validator import Validator
+
+        # pierwszy hop publiczny -> 302 na localhost
+        first = MagicMock()
+        first.stdout = "302\nhttp://127.0.0.1:8080/\n"
+        with patch("core.validator.socket.getaddrinfo", return_value=[(None,None,None,None,("93.184.216.34",0))]), \
+             patch("core.validator.subprocess.run", return_value=first) as run:
+            ok, reason = Validator._check_url("https://example.com/start")
+        self.assertEqual((ok, reason), (False, "blocked_host"))
+        self.assertEqual(run.call_count, 1)
+
+    def test_dns_rebinding_to_private_ip_is_blocked(self):
+        from unittest.mock import patch
+        from core.validator import Validator
+
+        with patch("core.validator.socket.getaddrinfo", return_value=[(None,None,None,None,("127.0.0.1",0))]), \
+             patch("core.validator.subprocess.run") as run:
+            ok, reason = Validator._check_url("https://rebind.example/")
+        self.assertEqual((ok, reason), (False, "blocked_host"))
+        run.assert_not_called()
+
+
+
+class TestSecurityHardening(unittest.TestCase):
+    def test_validator_redacts_query_from_log_url(self):
+        from core.validator import Validator
+
+        self.assertEqual(
+            Validator._safe_log_url("https://example.com/path?token=SECRET#frag"),
+            "https://example.com/path",
+        )
+
+    def test_curator_rejects_non_http_scheme(self):
+        from core.curator import ToolCurator
+        from unittest.mock import patch
+
+        curator = ToolCurator.__new__(ToolCurator)
+        curator.installed = {}
+        curator.installed_file = Path("/tmp/awesome-installed.json")
+        curator.get_tool_by_name = lambda name: {"url": "file:///etc/passwd", "name": "x"}
+        with patch("core.curator.Path.mkdir"), patch("core.curator.Path.exists", return_value=False):
+            res = ToolCurator.install_tool(curator, "x", install_dir="/tmp/awesome-tools")
+        self.assertEqual(res["status"], "error")
+        self.assertIn("Invalid repository URL", res.get("message", ""))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

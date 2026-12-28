@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from core import clones as clones_mod
 from core import langmap, parser, scoring, store
+from core.readmes import safe_readme_path, safe_readme_stem
 
 BASE_DIR = Path(__file__).parent.parent
 
@@ -53,8 +54,8 @@ def sync_repos(conn, verbose=True, index_file=None, readme_dir=None):
         clean, meta = store.sanitize_index_entry({**entry, "full_name": full_name})
         owner = entry.get("owner") or (full_name.split("/")[0] if "/" in full_name else "")
         name = entry.get("name") or (full_name.split("/")[1] if "/" in full_name else "")
-        readme = readme_root / f"{owner}__{name}.md"
-        exists = readme.exists()
+        readme = safe_readme_path(readme_root, owner, name)
+        exists = readme is not None and readme.exists()
         before = store.get_repo(conn, full_name)
         changed = store.upsert_repo(conn, full_name, meta)
         if exists:
@@ -82,6 +83,8 @@ def _full_name_from_file(stem):
     if "__" not in stem:
         return None
     owner, name = stem.split("__", 1)
+    if safe_readme_stem(owner, name) != stem:
+        return None
     return f"{owner}/{name}"
 
 
