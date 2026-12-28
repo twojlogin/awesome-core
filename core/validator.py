@@ -135,7 +135,7 @@ class Validator:
             return []
         try:
             data = json.loads(self.retry_file.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             return []
         return data if isinstance(data, list) else []
 
@@ -313,7 +313,7 @@ class Validator:
             if not host or host in {"[", "]"}:
                 try:
                     host = (parts.hostname or "").strip().lower()
-                except Exception:
+                except (ValueError, AttributeError):
                     host = ""
             if not host:
                 return False, "bad_url"

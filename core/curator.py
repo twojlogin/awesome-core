@@ -168,6 +168,18 @@ class ToolCurator:
             ip = None
         if ip and (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified):
             return {"status": "error", "message": "Invalid repository URL"}
+        if ip is None:
+            try:
+                infos = __import__("socket").getaddrinfo(host, None)
+            except OSError:
+                return {"status": "error", "message": "Invalid repository URL"}
+            for info in infos:
+                try:
+                    rip = __import__("ipaddress").ip_address(info[4][0])
+                except ValueError:
+                    continue
+                if rip.is_private or rip.is_loopback or rip.is_link_local or rip.is_multicast or rip.is_reserved or rip.is_unspecified:
+                    return {"status": "error", "message": "Invalid repository URL"}
         safe_name = Path(parsed.path.rstrip("/")).name
         if safe_name.endswith(".git"):
             safe_name = safe_name[:-4]
