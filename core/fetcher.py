@@ -218,13 +218,9 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                     if owner_l in owner_farm:
                         deferred += 1
                         continue
-                    from core.readmes import safe_readme_stem
-                    stem = safe_readme_stem(owner, name)
-                    if stem is None:
-                        continue
-                    root = README_DIR.resolve()
-                    target = (root / f"{stem}.md").resolve()
-                    if target.parent != root or target.name != f"{stem}.md":
+                    from core.readmes import safe_readme_path
+                    target = safe_readme_path(README_DIR, owner, name)
+                    if target is None:
                         continue
                     if target.exists() and not refresh:
                         skipped += 1
