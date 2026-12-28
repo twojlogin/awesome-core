@@ -3,10 +3,12 @@
 {% block content %}
 <h2 style="margin-top:0;">{{ 'Dodaj listę awesome' if lang == 'pl' else 'Add an awesome list' }}</h2>
 <div class="panel">
-    <form action="/add" method="get" class="row">
+    <form action="/add" method="post" class="row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="text" name="url" placeholder="https://github.com/owner/awesome-xyz" style="flex:1;">
-        <button type="submit">{{ 'Pobierz README' if lang == 'pl' else 'Download README' }}</button>
+        <button type="submit">{{ 'Dodaj listę' if lang == 'pl' else 'Add list' }}</button>
     </form>
+    <p class="small dim">{{ 'Pobierze README, zapisze wpis w indeksie i oznaczy repo w bazie. Potem użyj „Odświeżanie bazy” / build.' if lang == 'pl' else 'Downloads README, saves index entry, and marks the repo in DB. Then run refresh/build.' }}</p>
 </div>
 <div class="panel">
     <h2 style="margin-top:0;">{{ 'Pobierz cały topic' if lang == 'pl' else 'Download a whole topic' }}</h2>

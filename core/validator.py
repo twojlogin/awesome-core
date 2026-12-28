@@ -152,6 +152,7 @@ class Validator:
                 merged[key] = item
         # zostaw tylko nierozwiązane
         merged = [v for v in merged.values() if not v.get("resolved")]
+        self.data_dir.mkdir(parents=True, exist_ok=True)
         self.retry_file.write_text(
             json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
@@ -227,6 +228,7 @@ class Validator:
         }
         path = self.data_dir / "validate_nongithub.jsonl"
         try:
+            self.data_dir.mkdir(parents=True, exist_ok=True)
             if path.exists() and path.stat().st_size > 10 * 1024 * 1024:
                 rot = path.with_suffix(".jsonl.1")
                 if rot.exists():
@@ -234,6 +236,7 @@ class Validator:
                 path.rename(rot)
         except OSError:
             pass
+        self.data_dir.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
