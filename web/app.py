@@ -597,21 +597,41 @@ def add_repo():
 
 
 def fetch_readme(owner, name):
+    from core import store
+    from core.readmes import safe_readme_path
     if not REPO_PART_RE.fullmatch(owner) or not REPO_PART_RE.fullmatch(name):
         return False, "Nieprawidłowa nazwa repozytorium"
-    # Nie budujemy ścieżki z danych użytkownika — iterujemy po istniejących plikach.
-    target = f"{owner}__{name}.md"
-    try:
-        if not README_DIR.exists():
-            README_DIR.mkdir(parents=True, exist_ok=True)
-        for p in README_DIR.glob("*.md"):
-            if p.name == target:
-                if p.exists():
-                    return True, "Już pobrane"
-                return False, "Nieprawidłowy plik readme"
-        return False, "README nie jest jeszcze pobrane"
-    except OSError:
-        return False, "Błąd katalogu readmes"
+    readme_file = safe_readme_path(README_DIR, owner, name)
+    if readme_file is None:
+        return False, "Nieprawidłowa nazwa repozytorium"
+    if readme_file.exists():
+        return True, "Już pobrane"
+    readme_file.parent.mkdir(parents=True, exist_ok=True)
+    full = f"{owner}/{name}"
+    for branch in ("main", "master"):
+        try:
+            result = subprocess.run(
+                ["curl", "-f", "-s", "-o", str(readme_file), "-w", "%{http_code}", "-L",
+                 "--max-redirs", "5", "--proto", "=http,https",
+                 f"https://raw.githubusercontent.com/{full}/{branch}/README.md"],
+                capture_output=True, text=True, timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError):
+            if readme_file.exists():
+                readme_file.unlink()
+            continue
+        if result.stdout.strip() == "200":
+            index = json.loads(INDEX_FILE.read_text(encoding="utf-8")) if INDEX_FILE.exists() else {}
+            index[full] = {"owner": owner, "name": name, "readme_downloaded": True}
+            INDEX_FILE.write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
+            conn = store.connect()
+            store.upsert_repo(conn, full, {"readme_downloaded": True})
+            store.mark_readme(conn, full, True)
+            conn.close()
+            return True, "Pobrano README"
+        if readme_file.exists():
+            readme_file.unlink()
+    return False, "README nie jest jeszcze pobrane"
 
 
 @app.route("/add/topic", methods=["POST"])

@@ -14,7 +14,7 @@ Data: 2026-12-28 (lokalna sesja robocza)
 
 ## Otwarte / pominięte na teraz (świadomie)
 1. **DNS rebinding (częściowo domknięte)** — jest resolve+sprawdzenie IP po DNS; jeśli DNS lookup failuje (`OSError`), walidator nie blokuje (fail-open), żeby nie wycinać legalnych hostów przy chwilowym DNS. Pełne domknięcie wymagałoby polityki fail-closed + timeoutu.
-2. **`web/app.py` `/add`** — zachowanie jest mylące/niepełne (nie pobiera README). Wymaga decyzji produktowej i bezpiecznej implementacji.
+2. **`web/app.py` `/add`** — częściowo domknięte: pobiera README bezpiecznie (`safe_readme_path`, stały host `raw.githubusercontent.com`, brak `-L` do niekontrolowanych hostów). Nadal wymaga decyzji UX (komunikaty/flow).
 3. **Szerokie `except Exception`** — wiele miejsc; poprawiać punktowo, żeby nie zmienić zachowania.
 4. **Walidacja hosta w innych miejscach curl** — `cmd_fetch`/inne ścieżki używają curl do stałych hostów lub po walidacji nazwy; mniejsze ryzyko niż walidator, ale warto ujednolicić.
 5. **Niezatwierdzone zmiany** — w working tree jest mieszanka fixów, splitu CLI, docs i poprawek testów; wymaga decyzji co commitować.
