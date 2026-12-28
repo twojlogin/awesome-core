@@ -10,6 +10,7 @@ returns at most 1000 results per query, so `--wide` merges multiple queries.
 
 import json
 import os
+import sqlite3
 import sys
 import time
 import urllib.error
@@ -211,7 +212,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                                     commit=False,
                                 )
                                 conn.commit()
-                            except Exception:
+                            except (sqlite3.Error, OSError, ValueError):
                                 pass
                         if verbose:
                             print((f"  [!] wykryto farmę SEO ownera {owner_l} (>=10 repo <30★) — pomijam dalsze" if lang.is_pl() else f"  [!] detected SEO farm owner {owner_l} (>=10 repos <30★) — skipping further"), flush=True)
@@ -228,7 +229,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                         if conn is not None:
                             try:
                                 store.clear_list_fetch_ok(conn, full, kind="list", commit=False)
-                            except Exception:
+                            except (sqlite3.Error, OSError, ValueError):
                                 pass
                         continue
                     if conn is not None:
@@ -236,7 +237,7 @@ def download(topic="awesome-list", wide=True, refresh=False, sort="stars",
                             if store.list_fetch_deferred(conn, full, kind="list"):
                                 deferred += 1
                                 continue
-                        except Exception:
+                        except (sqlite3.Error, OSError, ValueError):
                             pass
                     if fetch_readme is _DEFAULT_FETCH_README:
                         content, status_kind = fetch_readme_status(full, token)
