@@ -157,7 +157,16 @@ class ToolCurator:
         install_dir.mkdir(parents=True, exist_ok=True)
 
         parsed = urlparse(url)
-        if parsed.scheme.lower() not in {"https", "http"} or not parsed.netloc:
+        host = (parsed.hostname or "").strip().lower()
+        if parsed.scheme.lower() not in {"https", "http"} or not host:
+            return {"status": "error", "message": "Invalid repository URL"}
+        if host in {"localhost", "localhost.localdomain"} or host.endswith(".localhost") or host.endswith(".local") or host.endswith(".internal"):
+            return {"status": "error", "message": "Invalid repository URL"}
+        try:
+            ip = __import__("ipaddress").ip_address(host)
+        except ValueError:
+            ip = None
+        if ip and (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified):
             return {"status": "error", "message": "Invalid repository URL"}
         safe_name = Path(parsed.path.rstrip("/")).name
         if safe_name.endswith(".git"):

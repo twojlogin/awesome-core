@@ -272,7 +272,7 @@ class Validator:
         try:
             infos = socket.getaddrinfo(h, None)
         except OSError:
-            return False
+            return None  # nie wiadomo: potraktuj jako błąd do odłożenia
         for info in infos:
             sockaddr = info[4]
             ip_text = sockaddr[0]
@@ -302,8 +302,13 @@ class Validator:
                     host = ""
             if not host:
                 return False, "bad_url"
-            if Validator._is_blocked_host(host) or Validator._resolves_to_blocked(host):
+            if Validator._is_blocked_host(host):
                 return False, "blocked_host"
+            resolved_blocked = Validator._resolves_to_blocked(host)
+            if resolved_blocked is True:
+                return False, "blocked_host"
+            if resolved_blocked is None:
+                return None, "dns_error"
             try:
                 result = subprocess.run(
                     ["curl", "-sS", "-o", "/dev/null", "--max-time", "15",
